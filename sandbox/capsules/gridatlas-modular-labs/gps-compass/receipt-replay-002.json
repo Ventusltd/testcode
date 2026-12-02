@@ -1,0 +1,73 @@
+{
+  "schema": "mod05-author-replay-v1",
+  "scenario_id": "MOD05-quality-only-replay-002",
+  "date": "2026-12-02",
+  "test_head": "d8adfbe00cb7a5bc8e36c1228aae35232ee1ecb5",
+  "test_blob": "c1035431194159eeebac23404354b6c3ed08b5cf",
+  "test_sha256": "5dc31cd16008918a3c51123acdbcef360dfb1428ba2f48f20824c861dcb5d762",
+  "test_bytes": 5296,
+  "environment": "Linux x86_64, Node v22.16.0",
+  "source": [
+    {
+      "path": "tools/satnav/field-reliability/state.mjs",
+      "bytes": 1326,
+      "sha256": "0d70ac32d93554d079d2fd50f6711d9a59137ba130c9b11f0d1249988bd90363"
+    },
+    {
+      "path": "tools/satnav/vendor/9698781539e549deaa6ecaa4a2b34610c1f9fd29/nav/compass.mjs",
+      "bytes": 1192,
+      "sha256": "a3ca2b0f47ea64e12f76f69c6f17083adeb3f0ae867333c764258009b22cc720"
+    }
+  ],
+  "fixture": "Deterministic clock and sensor observations embedded in hash-verified executable",
+  "dependencies": {
+    "genuine": [
+      "field-reliability/state.mjs",
+      "nav/compass.mjs"
+    ],
+    "simulated": [
+      "sensor inputs",
+      "network/cache flags",
+      "fail-closed geodesy import stub; positive geodesy not executed"
+    ]
+  },
+  "runs": [
+    {
+      "id": "quality-only-healthy",
+      "command": "node /tmp/mod05/sensor-lab.mjs --quality-only-blobs /tmp/mod05/blobs",
+      "planned_assertions": 568,
+      "passed": 568,
+      "failed": 0,
+      "blocked": 0,
+      "skipped": 0,
+      "exit_status": 0,
+      "duration_ms_internal": 11.273,
+      "stdout": "{\n  \"status\": \"PARTIAL_QUALITY_PASS\",\n  \"commit\": \"1059f8ca9ecc36242c2f55e29cc3a3cca754d004\",\n  \"mode\": \"--quality-only-blobs\",\n  \"node\": \"v22.16.0\",\n  \"source\": [\n    {\n      \"path\": \"tools/satnav/field-reliability/state.mjs\",\n      \"bytes\": 1326,\n      \"sha256\": \"0d70ac32d93554d079d2fd50f6711d9a59137ba130c9b11f0d1249988bd90363\"\n    },\n    {\n      \"path\": \"tools/satnav/vendor/9698781539e549deaa6ecaa4a2b34610c1f9fd29/nav/compass.mjs\",\n      \"bytes\": 1192,\n      \"sha256\": \"a3ca2b0f47ea64e12f76f69c6f17083adeb3f0ae867333c764258009b22cc720\"\n    }\n  ],\n  \"checks\": 568,\n  \"scenarioCount\": 18,\n  \"elapsedMs\": 11.273,\n  \"excluded\": [\n    \"geodesy execution\",\n    \"camera\",\n    \"GPS subscription\",\n    \"browser\",\n    \"physical handset\"\n  ]\n}\n",
+      "stderr": ""
+    },
+    {
+      "id": "external-corrupt-field-source",
+      "command": "node /tmp/mod05/sensor-lab.mjs --quality-only-blobs /tmp/mod05-replay-corrupt",
+      "mutation": "Copy fixture tree; XOR first byte of field-reliability/state.mjs with 1",
+      "planned_negative_controls": 1,
+      "passed_negative_controls": 1,
+      "failed": 0,
+      "blocked": 0,
+      "skipped": 0,
+      "expected_exit_status": 1,
+      "exit_status": 1,
+      "assertions_executed": 0,
+      "stdout": "",
+      "stderr": "{\"status\":\"FAIL\",\"commit\":\"1059f8ca9ecc36242c2f55e29cc3a3cca754d004\",\"mode\":\"--quality-only-blobs\",\"checks\":0,\"error\":\"AssertionError [ERR_ASSERTION]: tools/satnav/field-reliability/state.mjs SHA256\\n+ actual - expected\\n\\n+ '36b4b69a763406a83be0d1e79792acef8aff5e8d21854febdd9bce7a94dad6f6'\\n- '0d70ac32d93554d079d2fd50f6711d9a59137ba130c9b11f0d1249988bd90363'\\n\"}\n",
+      "duration_ms": null
+    }
+  ],
+  "limitations": [
+    "Author replay only, not independent verification",
+    "No full local Git checkout, geodesy, camera, GPS subscription, browser or physical handset tests",
+    "Network retrieval failed DNS, curl exit 6",
+    "No equivalent full-app comparator or savings claim",
+    "Negative invocation duration not measured"
+  ],
+  "classification": "PARTIAL_QUALITY_PASS"
+}
