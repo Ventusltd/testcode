@@ -1,0 +1,159 @@
+{
+  "lab": "native-dock",
+  "reviewer": "MOD-01 / G203-MOD01-116-register",
+  "date": "2026-12-02",
+  "status": "PARTIAL_ISOLATED_PASS",
+  "source_commit": "1059f8ca9ecc36242c2f55e29cc3a3cca754d004",
+  "generation": "202612020930",
+  "test_pr": 35,
+  "test_head": "39134d1f7e3c5aee45eacfa7994b53d7c61cff39",
+  "test_path": "sandbox/capsules/gridatlas-modular-labs/mod-03/validate_dock.py",
+  "test_git_blob": "186a8b9b97b72678e44003e568923ed70bab13f3",
+  "test_sha256": "453c8f93eb1364f27c1938073d9c57033a885dd09cd3fb4d6e8ff200e720c402",
+  "source": [
+    {
+      "path": "atlas/modules/g203-compact-dock.js",
+      "bytes": 4059,
+      "sha256": "b465c5252428102ec701c9d12f96cdb4cf7f4d2ff7e6c16081dc70aaf892a833",
+      "git_blob": "1670e7ea0f8aaff8d59d36067ccf537525ecd1ad"
+    }
+  ],
+  "fixture": {
+    "bytes": 408,
+    "sha256": "a355ee265bec848fdc2b96d548e0d492785e56c69a486b7c09dfd2a8fa45b52f",
+    "boundary": "synthetic DOM, fake click listeners, genuine cartridge; routes aborted and service workers blocked"
+  },
+  "provenance": "Exact source and test text retrieved via GitHub connector, reconstructed locally and matched against Git blob SHA; source SHA256 independently recomputed. Local git clone unavailable (DNS blocked); verified blob input mode, not full Git composition proof.",
+  "environment": {
+    "python": "3.13.5",
+    "playwright": "1.57.0",
+    "chromium": "144.0.7559.96",
+    "os": "Debian GNU/Linux 13",
+    "webkit": "missing executable /home/oai/.cache/ms-playwright/webkit-2227/pw_run.sh"
+  },
+  "runs": [
+    {
+      "command": "python validate_dock.py --blob dock.js --chromium-path /usr/bin/chromium",
+      "duration_seconds": 4.57,
+      "planned": 21,
+      "passed": 11,
+      "failed": 0,
+      "blocked": 10,
+      "skipped": 0,
+      "exit": 1,
+      "healthy_chromium_seconds": [
+        0.646,
+        0.42,
+        0.374,
+        0.407,
+        0.41
+      ],
+      "stdout_sha256": "45df432edb307df80097938e4e8dcce8ed23985b426637bb531d2108bc33d2c0",
+      "stderr_sha256": "fa062ef5d67ceb5450f5e0686faa4b15ef815d86b51ad0ef0b19b99f64aaae64"
+    },
+    {
+      "command": "python -O validate_dock.py --blob dock.js --chromium-path /usr/bin/chromium --engine chromium",
+      "duration_seconds": 6.56,
+      "planned": 11,
+      "passed": 11,
+      "failed": 0,
+      "blocked": 0,
+      "skipped": 0,
+      "exit": 0,
+      "healthy_chromium_seconds": [
+        0.678,
+        0.388,
+        0.375,
+        0.377,
+        0.379
+      ],
+      "stdout_sha256": "d85ad0898efe01b2c29a3af0264bc3e4567356248efae919a8d6119a34c3b4d3",
+      "stderr_sha256": "e7957279dd33b3ff6976cfbb177596ea4f0b13032c3d5f04c5274e2d1ad6c081"
+    }
+  ],
+  "viewports": [
+    [
+      320,
+      568
+    ],
+    [
+      393,
+      852
+    ],
+    [
+      852,
+      393
+    ],
+    [
+      1440,
+      900
+    ],
+    [
+      2560,
+      1440
+    ]
+  ],
+  "all_primary_geometry": {
+    "width": 68,
+    "height": 44,
+    "hit": true,
+    "x": [
+      8,
+      80,
+      152,
+      224
+    ]
+  },
+  "negative_controls": [
+    {
+      "id": "corrupt_bytes",
+      "expected": "source integrity",
+      "observed": "source integrity",
+      "normal": "PASS",
+      "optimized": "PASS"
+    },
+    {
+      "id": "undersized",
+      "expected": "touch size",
+      "observed": "touch size",
+      "normal": "PASS",
+      "optimized": "PASS"
+    },
+    {
+      "id": "missing",
+      "expected": "missing control",
+      "observed": "missing control",
+      "normal": "PASS",
+      "optimized": "PASS"
+    },
+    {
+      "id": "broken_interaction",
+      "expected": "interaction state",
+      "observed": "interaction state",
+      "normal": "PASS",
+      "optimized": "PASS"
+    },
+    {
+      "id": "replaced_node",
+      "expected": "node identity",
+      "observed": "node identity",
+      "normal": "PASS",
+      "optimized": "PASS"
+    },
+    {
+      "id": "occluded",
+      "expected": "hit target",
+      "observed": "hit target",
+      "normal": "PASS",
+      "optimized": "PASS"
+    }
+  ],
+  "limitations": [
+    "Raw stdout/stderr retained in current conversation attachments; this repository file is a transcribed structured summary, not the raw stream.",
+    "WebKit blocked, ten browser cases unexecuted; combined run exits 1.",
+    "Original full app, actual listeners, GPS, UKPN, physical iPhone not tested.",
+    "No comparative full-application benchmark or memory savings claimed.",
+    "This independent run supersedes unsupported author receipt for PR35; does not certify original PR28 pilot or entire laboratory."
+  ],
+  "production_gate": false
+}
