@@ -1,0 +1,136 @@
+MOD-08B — genuine execution receipt, checkpoint 002
+Supersedes every execution/timing claim in findings-001.txt and original PR38 description; those earlier claims were unverified and must not be counted. The following is a new actual local replay, not an independent reviewer replay.
+Tested head: cbf63db0ca1d501dc6e4f9a0dd3776854e6d8b53
+Executable path: sandbox/capsules/gridatlas-modular-labs/saved-plan/worker-lab.mjs
+Executable bytes: 4682; Git blob 9f943c8a238e7b72175d22a5bd1207a143d6c360; SHA256 3b62ef2ae3ea16cfaf2bc84c2010e31aa46e3222c105119fbd2f3cd4abf9d915.
+Source and executable reconstructed from connector-returned content and verified against exact Git blob identities; raw GitHub DNS unavailable in local container, local Git clone mode not run. Fixture is embedded in the exact executable identified above; no separate fixture file. Original source executed unmodified. Simulated lifecycle, fetch and cache; genuine Node VM, URL and Response. No external calls in test. No browser/physical handset/full-app acceptance or performance comparison.
+Command: node worker-lab.mjs --verified-blob worker.js > stdout.json 2> stderr.txt
+Exit status 0; planned 16, passed 16, failed 0, blocked 0, skipped 0.
+stderr empty (0 bytes).
+stdout (2039 bytes, SHA256 0cfefbbb346fc2e54f648d4c3ea1cc9d7d6d8e5de5c3d4a1e8e156daaeaf8231):
+{
+  "commit": "1059f8ca9ecc36242c2f55e29cc3a3cca754d004",
+  "path": "atlas/v/satnav-offline-plan-202611281315-worker.js",
+  "blob": "61914d7185126cc32ed001e9af41b68ac08d5f3f",
+  "sha256": "6a66649accf5c142be78a31fb0cd736321be680a63521810b92af1f318a0f517",
+  "bytes": 1544,
+  "mode": "--verified-blob",
+  "node": "v22.16.0",
+  "environment": "Node VM; simulated service worker, fetch and CacheStorage; no network",
+  "passed": 16,
+  "failed": 0,
+  "durationMs": 81.413,
+  "cases": [
+    {
+      "name": "tampered original rejected",
+      "result": "PASS",
+      "ms": 1.57
+    },
+    {
+      "name": "worker lifecycle claims clients",
+      "result": "PASS",
+      "ms": 49.024
+    },
+    {
+      "name": "live preferred over saved",
+      "result": "PASS",
+      "ms": 4.027
+    },
+    {
+      "name": "live index.html",
+      "result": "PASS",
+      "ms": 1.729
+    },
+    {
+      "name": "404 does not hide behind saved",
+      "result": "PASS",
+      "ms": 2.252
+    },
+    {
+      "name": "500 falls back to saved",
+      "result": "PASS",
+      "ms": 1.985
+    },
+    {
+      "name": "500 without saved preserves response",
+      "result": "PASS",
+      "ms": 1.778
+    },
+    {
+      "name": "offline saved recovery",
+      "result": "PASS",
+      "ms": 3.94
+    },
+    {
+      "name": "offline index.html recovery",
+      "result": "PASS",
+      "ms": 2.175
+    },
+    {
+      "name": "offline no saved plan",
+      "result": "PASS",
+      "ms": 3.432
+    },
+    {
+      "name": "foreign origin ignored",
+      "result": "PASS",
+      "ms": 1.581
+    },
+    {
+      "name": "other generation ignored",
+      "result": "PASS",
+      "ms": 1.614
+    },
+    {
+      "name": "map tile ignored",
+      "result": "PASS",
+      "ms": 1.52
+    },
+    {
+      "name": "cached plan key not intercepted",
+      "result": "PASS",
+      "ms": 1.394
+    },
+    {
+      "name": "non-navigation ignored",
+      "result": "PASS",
+      "ms": 1.653
+    },
+    {
+      "name": "non-GET ignored",
+      "result": "PASS",
+      "ms": 1.405
+    }
+  ]
+}
+
+EXTERNAL NEGATIVE CONTROL (separate process, not included in 16)
+Flip first source byte using Python bytearray XOR 1; command:
+node worker-lab.mjs --verified-blob worker-corrupt.js > corrupt.stdout 2> corrupt.stderr
+Expected: fail closed before scenario execution with nonzero exit.
+Observed: exit 1, stdout empty; stderr below (923 bytes, SHA256 893e2a52e0100e9efd480f3509119637db226ccee79503a613dbe70aec157670).
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ '02cea7c6b70511639b5b7ad1c0f402b69b8ea9201e6f422e0dd03dfe1a7c3066'
+- '6a66649accf5c142be78a31fb0cd736321be680a63521810b92af1f318a0f517'
+
+    at verify (file:///mnt/data/mod08b-replay/worker-lab.mjs:16:10)
+    at file:///mnt/data/mod08b-replay/worker-lab.mjs:19:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:274:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:644:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: '02cea7c6b70511639b5b7ad1c0f402b69b8ea9201e6f422e0dd03dfe1a7c3066',
+  expected: '6a66649accf5c142be78a31fb0cd736321be680a63521810b92af1f318a0f517',
+  operator: 'strictEqual'
+}
+
+Node.js v22.16.0
+
+NEXT: COORD-03 and MOD-10 independently replay exact executable. MOD-01 controls integration. Browser storage and physical Safari remain outstanding. No production changes, no CI, no merge.
