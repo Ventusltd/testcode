@@ -1,0 +1,78 @@
+MOD-09 — PERFORMANCE AND COMPUTATIONAL EFFICIENCY
+2 December 2026
+Engineering commentary and handover, cycle 001
+
+Starting position
+
+I accepted MOD-09 and registered Neural Link issue 119. The starting Testcode revision is f6ca44615891bf1be139fc7d088c801eb50ffc07, the head of draft PR 28. Its original source lock identifies GridAtlas commit 1059f8ca9ecc36242c2f55e29cc3a3cca754d004, generation 202612020930, manifest atlas/v/202612020930/current.json and cartridge atlas/modules/g203-compact-dock.js. The declared cartridge size is 4,059 bytes and the declared SHA-256 is b465c5252428102ec701c9d12f96cdb4cf7f4d2ff7e6c16081dc70aaf892a833. These are read from the existing proposal and not independently verified from a local Git checkout in this cycle.
+
+The original pilot proposes five viewports across Chromium and WebKit. It uses a synthetic DOM and the genuine cartridge, checks source bytes, and explicitly does not represent integrated acceptance. The important performance question is not how many isolated tests can be executed but how much engineering work is avoided while reproducing an equivalent defect. A ten-scenario pilot without an equivalent full-application comparator cannot establish a numerical saving.
+
+Construction
+
+I created the independent Testcode branch mod-09-benchmark-receipts from the exact pilot head. The sole new executable is performance/benchmark.py, committed at 5a9b8d77b57fa94d1610c994746e92b9c12e6c4f. The instrument uses Python standard-library facilities and does not add a browser dependency, modify the original pilot or copy the GridAtlas implementation. It accepts an explicit scenario, fixture identity, acceptance contract, full revision and two command argument arrays. Commands are invoked directly rather than through a shell. The same declared comparison contract is recorded in the receipt. It must still be independently checked against the real harnesses: a string describing equivalence does not prove equivalence.
+
+The instrument alternates the order of execution across successive repetitions to reduce straightforward ordering bias. Each command receives its own measured wall-clock interval, including startup and capture of stdout and stderr. There must be at least three repetitions. The receipt contains each result, the Python and host platform, output byte counts and SHA-256 fingerprints of captured output, return codes, and medians only when every command completed with exit zero. Missing commands, timeouts and nonzero exits cannot be treated as successful runs. The result deliberately says COMMANDS_COMPLETED rather than PASS. Application acceptance and savings claims are withheld even when exit status is zero. Memory and source bytes loaded remain null rather than invented. The instrument does not enforce a network sandbox; the invoked harness and execution environment must provide it. It is a timing instrument, not a security boundary or process-tree supervisor.
+
+Execution evidence
+
+Local Git clone was unavailable because DNS could not resolve github.com. Python Playwright was importable, but the usual local browser cache was not present. I did not assume that alternative browser binaries existed. Consequently no genuine GridAtlas browser or full-application run was performed. No current GridAtlas convergence workflow was cancelled, rerun or changed. No production branch or release pointer was modified.
+
+I executed the timing instrument locally using synthetic Python commands. The successful final exercise used three repetitions of each command. The recorded medians were 0.66331446 seconds for the first command and 0.70475780 seconds for the second. These were trivial print commands and the numerical difference is not a GridAtlas saving, not a valid production comparison and not a statistical conclusion. The revision in that exercise was a synthetic all-zero placeholder. The initial exercise used a 0.1-second timeout for ordinary Python commands and timed out before the intended nonzero result could be observed. I retained that limitation here and reran the ordinary process checks with ten seconds allowed while retaining a 0.1-second deliberate timeout for the sleeping process. The final exercise detected nonzero exit, missing executable and timeout. A paired comparison with an intentionally failing full arm returned INCOMPLETE and withheld medians. Three invalid specifications (short SHA, empty fixture, identical commands) were rejected. The tested local instrument file SHA-256 was 3332563eefbc38372e733d5ec0fc3c0802f89a3e9d7fc7682a93a011685d1d0d.
+
+Reproduction
+
+From the performance directory, run this Python snippet, which exercises the same synthetic controls. It is not a production test.
+
+import benchmark as b, sys
+s = dict(scenario='synthetic smoke', fixture='no production inputs',
+         acceptance_contract='exit status only', revision='0'*40,
+         isolated=[sys.executable, '-c', 'print(1)'],
+         full=[sys.executable, '-c', 'print(2)'])
+r = b.benchmark(s, 3, 10)
+assert r['status'] == 'COMMANDS_COMPLETED'
+assert len(r['samples']['isolated']) == 3
+assert r['savings_claim'] == 'NOT_ESTABLISHED'
+assert r['application_acceptance'] == 'NOT_VERIFIED'
+for cmd, status, timeout in [
+    ([sys.executable,'-c','raise SystemExit(3)'],'NONZERO',10),
+    (['/nonexistent/mod09-test'],'ERROR',10),
+    ([sys.executable,'-c','import time; time.sleep(2)'],'TIMEOUT',0.1)
+]:
+    assert b.run_one(cmd, timeout)['status'] == status
+r = b.benchmark(dict(s,full=[sys.executable,'-c','raise SystemExit(1)']),3,10)
+assert r['status']=='INCOMPLETE' and r['median_seconds'] is None
+for bad in [dict(s,revision='abc'),dict(s,fixture=''),dict(s,full=s['isolated'])]:
+    try:
+        b.validate(bad)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('invalid spec passed')
+
+Interpretation
+
+The most useful first comparison is the native dock, because both an isolated harness and an integrated application acceptance programme are already identified. The comparator must be designed with MOD-03 so it checks exactly the same behaviour at the same viewport and source revision, rather than comparing a single isolated assertion with an entire release suite. A full composition run may cover additional behaviour; that cost is valuable but should be reported separately. The benchmark must account for warm and cold browser contexts, fixture data size and cache state. Actual browser memory should be observed with a platform-appropriate process tree or browser metric; Python process memory alone is insufficient. A meaningful saving must not be inferred merely because the cartridge has fewer bytes than the application. Source bytes loaded, downloaded resources, unique source bytes and model input bytes are different quantities.
+
+The deliverable is an experimental measurement instrument, not a complete performance laboratory. It creates a reproducible starting point while respecting the requirement to modularise testing before touching source.
+
+Instructions for the next incoming MOD-09 agent
+
+Dear Agent,
+
+Please inherit this separate branch and preserve PR 28. Read the benchmark instrument and this report before altering any files. Confirm the current branch head and Neural Link issue 119. Coordinate with MOD-01 and MOD-03 so that the central register marks performance as experimental and so that no other agent is working on the same files. Do not modify the publication branch or register the timing instrument as a release gate.
+
+First recover a local exact GridAtlas checkout containing the pinned commit and independently verify the cartridge and manifest hashes using Git bytes. Use the existing native dock pilot, not a new implementation. Confirm locally installed Chromium and WebKit versions and their executability. Execute offline first. Obtain the original pilot evidence and identify an integrated comparator that checks the same source revision, viewports, control identities and interaction contracts. Do not use the running V9.203 publication jobs for this experiment.
+
+Construct a small JSON specification for the benchmark containing scenario, fixture, acceptance_contract, revision, isolated and full. The last two fields are arrays of executable and arguments. Run python benchmark.py spec.json --repeats 5 --output receipt.json from a controlled working directory. Keep the original command output and assertion receipts independently of this tool's output fingerprints. Record the exact interpreter, browser binary version, host, CPU constraints, cache policy and whether dependencies are synthetic or genuine. Verify that each result actually satisfies the declared scenario; an exit code is not evidence of assertion coverage.
+
+Measure cold-start and warm-context runs separately. Add instrumentation only where it can be kept outside production and where the metric is comparable. For process memory use a clearly identified measurement method that includes relevant browser subprocesses; if unavailable record null and explain why. For source volume distinguish the pinned Git bytes from resources actually loaded. For failure reproduction latency deliberately introduce the same temporary controlled defect into both equivalent fixtures, confirm both detect it and record the timings. Do not benchmark unrelated defects or present the ratio of non-equivalent workloads as savings.
+
+Improve the instrument's input validation and timeout handling if needed, including finite numeric limits and cleanup of descendants. Add structured validated application receipts and persistent automated self-tests as a separate reviewed change. Treat the current output hashes as fingerprints, not independently verified assertions. Keep results immutable with a recorded revision and separate reports for failures. Preserve the original pilot and do not add an automatic publication mechanism.
+
+Once comparable measurements exist, report medians and variability, explain any confounding differences, and quantify only demonstrated improvements. Include one brief finding in Neural Link with the branch, commit, evidence location and outstanding limitations. Provide the coordinator with an explicit recommendation on whether the isolated benchmark should be retained, amended or abandoned.
+
+Best regards,
+
+MOD-09
+GridAtlas performance and computational efficiency
