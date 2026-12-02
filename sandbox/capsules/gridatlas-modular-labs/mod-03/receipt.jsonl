@@ -1,0 +1,15 @@
+{"negative": "corrupt_bytes", "result": "PASS", "detected": "source integrity"}
+{"commit": "1059f8ca9ecc36242c2f55e29cc3a3cca754d004", "path": "atlas/modules/g203-compact-dock.js", "source_sha256": "b465c5252428102ec701c9d12f96cdb4cf7f4d2ff7e6c16081dc70aaf892a833", "blob": "1670e7ea0f8aaff8d59d36067ccf537525ecd1ad", "bytes": 4059, "input": "verified-blob", "fixture": "synthetic DOM; production cartridge only"}
+{"engine": "chromium", "version": "144.0.7559.96"}
+{"engine": "chromium", "view": [320, 568], "result": "PASS", "seconds": 0.528, "geometry": [{"x": 8, "y": 516, "w": 68, "h": 44, "hit": true}, {"x": 80, "y": 516, "w": 68, "h": 44, "hit": true}, {"x": 152, "y": 516, "w": 68, "h": 44, "hit": true}, {"x": 224, "y": 516, "w": 68, "h": 44, "hit": true}]}
+{"engine": "chromium", "view": [393, 852], "result": "PASS", "seconds": 0.392, "geometry": [{"x": 8, "y": 800, "w": 68, "h": 44, "hit": true}, {"x": 80, "y": 800, "w": 68, "h": 44, "hit": true}, {"x": 152, "y": 800, "w": 68, "h": 44, "hit": true}, {"x": 224, "y": 800, "w": 68, "h": 44, "hit": true}]}
+{"engine": "chromium", "view": [852, 393], "result": "PASS", "seconds": 0.404, "geometry": [{"x": 8, "y": 341, "w": 68, "h": 44, "hit": true}, {"x": 80, "y": 341, "w": 68, "h": 44, "hit": true}, {"x": 152, "y": 341, "w": 68, "h": 44, "hit": true}, {"x": 224, "y": 341, "w": 68, "h": 44, "hit": true}]}
+{"engine": "chromium", "view": [1440, 900], "result": "PASS", "seconds": 0.391, "geometry": [{"x": 8, "y": 848, "w": 68, "h": 44, "hit": true}, {"x": 80, "y": 848, "w": 68, "h": 44, "hit": true}, {"x": 152, "y": 848, "w": 68, "h": 44, "hit": true}, {"x": 224, "y": 848, "w": 68, "h": 44, "hit": true}]}
+{"engine": "chromium", "view": [2560, 1440], "result": "PASS", "seconds": 0.396, "geometry": [{"x": 8, "y": 1388, "w": 68, "h": 44, "hit": true}, {"x": 80, "y": 1388, "w": 68, "h": 44, "hit": true}, {"x": 152, "y": 1388, "w": 68, "h": 44, "hit": true}, {"x": 224, "y": 1388, "w": 68, "h": 44, "hit": true}]}
+{"engine": "chromium", "negative": "undersized", "result": "PASS", "detected": "touch size"}
+{"engine": "chromium", "negative": "missing", "result": "PASS", "detected": "missing control"}
+{"engine": "chromium", "negative": "broken_interaction", "result": "PASS", "detected": "interaction state"}
+{"engine": "chromium", "negative": "replaced_node", "result": "PASS", "detected": "node identity"}
+{"engine": "chromium", "negative": "occluded", "result": "PASS", "detected": "hit target"}
+{"engine": "webkit", "result": "UNAVAILABLE", "error": "BrowserType.launch: Executable doesn't exist at /home/oai/.cache/ms-playwright/webkit-2227/pw_run.sh"}
+{"healthy_pass": 5, "negative_browser_pass": 5, "failed": 0, "unavailable_engines": 1, "requested_engine": "both"}
