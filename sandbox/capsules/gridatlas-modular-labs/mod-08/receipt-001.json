@@ -1,0 +1,103 @@
+{
+  "commit": "1059f8ca9ecc36242c2f55e29cc3a3cca754d004",
+  "generation": "202612020930",
+  "path": "atlas/modules/unified-destination-contract.mjs",
+  "sha": "66884efa77ab4760d3ce0816fe6258ec36315da45da957195bc5d52799adfabd",
+  "blob": "ba1cc05ae1b2bbd9e53881dabd504fe1c64e0183",
+  "bytes": 3335,
+  "mode": "--verified-blob",
+  "source_retrieval": "GitHub connector file content reproduced into temporary file, verified byte count, SHA-256 and Git blob SHA against pinned manifest and connector. No local clone; --gridatlas manifest-loading path unexecuted.",
+  "node": "v22.16.0",
+  "harness_commit": "9189195fbaec894d19b4b4dbedc69fac4ad9ec48",
+  "harness_blob": "8484fe3be86e523c4d9f4079c64f7cd9386fce48",
+  "harness_sha256": "2dfffdf9530a6b0d94107e006c1c77532dd9591d83d5c76c2beed9223672aa26",
+  "scope": "isolated production module; synthetic controller and distance callbacks",
+  "results": [
+    {
+      "name": "corrupt blob rejected",
+      "status": "PASS",
+      "ms": 1.685404
+    },
+    {
+      "name": "identity, coordinate, metadata and immutability",
+      "status": "PASS",
+      "ms": 1.693966
+    },
+    {
+      "name": "blank query and forged ticket rejected",
+      "status": "PASS",
+      "ms": 0.056232
+    },
+    {
+      "name": "late response after new query ignored",
+      "status": "PASS",
+      "ms": 0.136942
+    },
+    {
+      "name": "same query retry invalidates previous request",
+      "status": "PASS",
+      "ms": 0.052823
+    },
+    {
+      "name": "forged handle cannot commit",
+      "status": "PASS",
+      "ms": 0.124411
+    },
+    {
+      "name": "duplicate identity rejected",
+      "status": "PASS",
+      "ms": 0.308489
+    },
+    {
+      "name": "malformed coordinate rejected",
+      "status": "PASS",
+      "ms": 2.387155
+    },
+    {
+      "name": "rejected transfer permits retry",
+      "status": "PASS",
+      "ms": 0.17714
+    },
+    {
+      "name": "successful transfer invalidates handle and request",
+      "status": "PASS",
+      "ms": 0.147846
+    },
+    {
+      "name": "async result rejected",
+      "status": "PASS",
+      "ms": 0.120742
+    },
+    {
+      "name": "coordinate boundary and malformed cases",
+      "status": "PASS",
+      "ms": 0.078911
+    },
+    {
+      "name": "2 km boundary and invalid distances",
+      "status": "PASS",
+      "ms": 0.193294
+    }
+  ],
+  "observations": [
+    {
+      "name": "rejected callback can mutate external state",
+      "observed": true,
+      "classification": "caller atomicity obligation, not integrated defect"
+    },
+    {
+      "name": "old handle remains after malformed replacement",
+      "observed": true,
+      "classification": "needs product contract decision"
+    }
+  ],
+  "passed": 13,
+  "failed": 0,
+  "elapsed_ms": 11.031716,
+  "rss_bytes": 28688384,
+  "limitations": [
+    "Single run, no comparative benchmark",
+    "No browser, storage, real navigation controller, actual geography, full application or physical iPhone execution",
+    "Observations are not counted as passing acceptance scenarios"
+  ]
+}
