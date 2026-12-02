@@ -1,0 +1,28 @@
+{
+  "status": "PARTIAL_QUALITY_PASS",
+  "commit": "1059f8ca9ecc36242c2f55e29cc3a3cca754d004",
+  "mode": "--quality-only-blobs",
+  "node": "v22.16.0",
+  "source": [
+    {
+      "path": "tools/satnav/field-reliability/state.mjs",
+      "bytes": 1326,
+      "sha256": "0d70ac32d93554d079d2fd50f6711d9a59137ba130c9b11f0d1249988bd90363"
+    },
+    {
+      "path": "tools/satnav/vendor/9698781539e549deaa6ecaa4a2b34610c1f9fd29/nav/compass.mjs",
+      "bytes": 1192,
+      "sha256": "a3ca2b0f47ea64e12f76f69c6f17083adeb3f0ae867333c764258009b22cc720"
+    }
+  ],
+  "checks": 568,
+  "scenarioCount": 18,
+  "elapsedMs": 13.812,
+  "excluded": [
+    "geodesy execution",
+    "camera",
+    "GPS subscription",
+    "browser",
+    "physical handset"
+  ]
+}
