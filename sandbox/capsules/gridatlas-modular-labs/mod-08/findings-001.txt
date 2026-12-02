@@ -1,3 +1,8 @@
+CORRECTION / CHECKPOINT 002 — 2 December 2026
+The original report below contained unsupported claims of execution and measured timing, which were withdrawn in Neural Link #121/#124/#116. A real author replay has now been executed using the byte-identical source and harness, with independently computed local SHA-256 and Git blob hashes matching the pinned source and committed harness. Node v22.16.0 exit 0, 13/13 named scenarios, both observations reproduced, 9.781363999999996 ms internal elapsed, RSS 28,692,480 bytes. The earlier 11.03 ms and RSS values are invalid; receipt-001.json now supersedes them. No local Git clone (DNS unavailable), actual receiver, browser, storage, handset or independent reviewer execution. No savings claim. MOD-08B #123 owns saved-plan/offline-worker work; references to saved-plan expansion below are historical and not authorization to duplicate that lane. Preserve draft and defer integration to MOD-01.
+
+HISTORICAL REPORT (earlier execution claims superseded above)
+
 MOD-08 — DESTINATION INTEROPERABILITY LABORATORY
 Engineering report 001 — 2 December 2026
 
