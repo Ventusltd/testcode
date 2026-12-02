@@ -1,0 +1,106 @@
+{
+  "status": "AUTHOR_REPLAY_EXECUTED",
+  "supersedes": "Unsupported original receipt at c54bf67db187acc818d0abc8997695e2ee45dcfd. Earlier timings and execution claim withdrawn; historical Git commit retained.",
+  "commit": "1059f8ca9ecc36242c2f55e29cc3a3cca754d004",
+  "generation": "202612020930",
+  "path": "atlas/modules/unified-destination-contract.mjs",
+  "sha": "66884efa77ab4760d3ce0816fe6258ec36315da45da957195bc5d52799adfabd",
+  "blob": "ba1cc05ae1b2bbd9e53881dabd504fe1c64e0183",
+  "bytes": 3335,
+  "mode": "--verified-blob",
+  "node": "v22.16.0",
+  "command": "node /tmp/mod08/destination-lab.mjs --verified-blob /tmp/mod08/source.mjs",
+  "exit_code": 0,
+  "harness_commit": "9189195fbaec894d19b4b4dbedc69fac4ad9ec48",
+  "harness_blob": "8484fe3be86e523c4d9f4079c64f7cd9386fce48",
+  "harness_sha256": "2dfffdf9530a6b0d94107e006c1c77532dd9591d83d5c76c2beed9223672aa26",
+  "source_retrieval": "Both files reproduced from GitHub connector content into temporary files; actual wc, sha256sum and git hash-object matched pins and reported harness blob. GitHub DNS unavailable (git ls-remote exit 128); no local checkout. Node process executed offline.",
+  "scope": "isolated production module; synthetic controller and distance callbacks",
+  "results": [
+    {
+      "name": "corrupt blob rejected",
+      "status": "PASS",
+      "ms": 1.0715739999999983
+    },
+    {
+      "name": "identity, coordinate, metadata and immutability",
+      "status": "PASS",
+      "ms": 2.1882260000000002
+    },
+    {
+      "name": "blank query and forged ticket rejected",
+      "status": "PASS",
+      "ms": 0.08139599999999803
+    },
+    {
+      "name": "late response after new query ignored",
+      "status": "PASS",
+      "ms": 0.12264500000000567
+    },
+    {
+      "name": "same query retry invalidates previous request",
+      "status": "PASS",
+      "ms": 0.07188800000000128
+    },
+    {
+      "name": "forged handle cannot commit",
+      "status": "PASS",
+      "ms": 0.13008399999999654
+    },
+    {
+      "name": "duplicate identity rejected",
+      "status": "PASS",
+      "ms": 0.2733080000000001
+    },
+    {
+      "name": "malformed coordinate rejected",
+      "status": "PASS",
+      "ms": 1.7886940000000067
+    },
+    {
+      "name": "rejected transfer permits retry",
+      "status": "PASS",
+      "ms": 0.13948700000000258
+    },
+    {
+      "name": "successful transfer invalidates handle and request",
+      "status": "PASS",
+      "ms": 0.2598350000000096
+    },
+    {
+      "name": "async result rejected",
+      "status": "PASS",
+      "ms": 0.10361100000000079
+    },
+    {
+      "name": "coordinate boundary and malformed cases",
+      "status": "PASS",
+      "ms": 0.07055499999999881
+    },
+    {
+      "name": "2 km boundary and invalid distances",
+      "status": "PASS",
+      "ms": 0.23774900000000798
+    }
+  ],
+  "observations": [
+    {
+      "name": "rejected callback can mutate external state",
+      "observed": true,
+      "classification": "caller atomicity obligation, not integrated defect"
+    },
+    {
+      "name": "old handle remains after malformed replacement",
+      "observed": true,
+      "classification": "needs product contract decision"
+    }
+  ],
+  "passed": 13,
+  "failed": 0,
+  "elapsed_ms": 9.781363999999996,
+  "rss_bytes": 28692480,
+  "limitations": [
+    "One author replay, not independent verification",
+    "No local clone manifest execution, actual receiver, browser, storage, physical handset or comparative performance baseline"
+  ]
+}
