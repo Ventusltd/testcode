@@ -1,0 +1,600 @@
+{
+  "schema": "gridatlas.modular-labs.v1",
+  "source": {
+    "repository": "Ventusltd/gridatlas",
+    "commit": "1059f8ca9ecc36242c2f55e29cc3a3cca754d004",
+    "generation": "202612020930",
+    "current_manifest": "atlas/v/202612020930/current.json",
+    "composition_manifest": "atlas/manifests/202612020930-composition.json",
+    "shell": "atlas/releases/202608300453-atlas-v9/index.html",
+    "shell_release": "202608300453-atlas-v9",
+    "last_known_green": {
+      "release_id": "202608300453-atlas-v9",
+      "route": "/gridatlas/atlas/releases/202608300453-atlas-v9/"
+    },
+    "composition_candidate_status": "CI_PENDING",
+    "inventory_scope": "manifest declarations only; shell/transitive source/data not counted; dependency closure unproven"
+  },
+  "cartridges": [
+    {
+      "id": "streaming-parquet-bridge",
+      "path": "atlas/cartridges/202609241251-streaming-parquet-bridge-v9-5.js",
+      "bytes": 13589,
+      "sha256": "60be8215ba873ac2886786bf6e3fd51e5764e7c5e26684fde71ebe9974a329a2",
+      "slot": "replace-script",
+      "replace_script": "202608292311-maplibre-worker-bridge.js"
+    },
+    {
+      "id": "uk-gazetteer-flyto",
+      "path": "atlas/modules/unified-native-gazetteer.js",
+      "bytes": 44851,
+      "sha256": "d34e4ea12d80c28eb8adb0075154eac9581ae7b189f416997b3deab5d48377c8",
+      "slot": "replace-script",
+      "replace_script": "202608291818-place-postcode-search.js"
+    },
+    {
+      "id": "substation-intelligence",
+      "path": "atlas/modules/g203-regional-native-viewport.js",
+      "bytes": 456154,
+      "sha256": "7645828021ee561333c34c0ecaad2b46bd87029ca9101601714d7e520bb680b1",
+      "slot": "replace-script",
+      "replace_script": "ventus-corev8engine.js"
+    },
+    {
+      "id": "sld-sandbox",
+      "path": "atlas/modules/202612020205-secondary-neon-engine.js",
+      "bytes": 453597,
+      "sha256": "b9e2b3ce36d3f46184c4a0f0416d70892feb49507d1c93833d3ab00a27c84263",
+      "slot": "replace-script",
+      "replace_script": "202608292126-pre-snapped-config-adapter.js"
+    },
+    {
+      "id": "uk-lightning-overlay",
+      "path": "atlas/modules/202610291043-uk-lightning-overlay.js",
+      "bytes": 63707,
+      "sha256": "15ff1e37890770efc42b75651fac2fcc98a16c71a694481c79778ae0a6d818db",
+      "slot": "after-cartridge",
+      "after": "sld-sandbox"
+    },
+    {
+      "id": "uk-offtakers-overlay",
+      "path": "atlas/modules/202612012118-secondary-vicinity-engine.js",
+      "bytes": 77916,
+      "sha256": "dba7e6946d345a86a31e946317483596cdb0f0f97d294886917f160f444bd8c0",
+      "slot": "after-cartridge",
+      "after": "uk-lightning-overlay"
+    },
+    {
+      "id": "pipeline-vicinity-button",
+      "path": "atlas/modules/202611222000-vicinity-entry.js",
+      "bytes": 2939,
+      "sha256": "0c4c7d39433e2ab084bccc159bf5fad963f4014d391a1daa18882896a87ef05d",
+      "slot": "after-cartridge",
+      "after": "uk-offtakers-overlay"
+    },
+    {
+      "id": "vicinity-focus",
+      "path": "atlas/modules/202612012118-secondary-vicinity-focus.js",
+      "bytes": 10853,
+      "sha256": "83f9d06546c9250560c6c90a482d1ba167e7e6b19007e08fc4bd380abf14e98a",
+      "slot": "after-cartridge",
+      "after": "pipeline-vicinity-button"
+    },
+    {
+      "id": "vicinity-controls-rescue",
+      "path": "atlas/modules/g203-vicinity-controls-rescue.js",
+      "bytes": 7487,
+      "sha256": "f85d774c825fb95f0ba644f81a62f24ff56f36ab9bd42986cab7a898956fbd77",
+      "slot": "after-cartridge",
+      "after": "vicinity-focus"
+    },
+    {
+      "id": "ukpn-secondary-substations",
+      "path": "atlas/modules/g203-regional-data-viewport.js",
+      "bytes": 14341,
+      "sha256": "fbf6f62a4becf470b67f93e655952653ebd9f83ef6e702b0bb2380b6b1fb5b58",
+      "slot": "after-cartridge",
+      "after": "vicinity-controls-rescue"
+    },
+    {
+      "id": "ukpn-secondary-card",
+      "path": "atlas/modules/202612012117-regional-card.js",
+      "bytes": 4204,
+      "sha256": "5a7e64ab52f5bd232121b9ee2e71145b9619809dbe18010b6525169797506582",
+      "slot": "after-cartridge",
+      "after": "ukpn-secondary-substations"
+    },
+    {
+      "id": "satnav-waypoint-map",
+      "path": "atlas/modules/g203-03-gps-camera-candidate.js",
+      "bytes": 40185,
+      "sha256": "198e80cfdb7ed663a5633413ee51e8f77188e3311c6fc081e1cb6b3ca1e50790",
+      "slot": "after-cartridge",
+      "after": "ukpn-secondary-card"
+    },
+    {
+      "id": "satnav-field-compass",
+      "path": "atlas/modules/202611281255-satnav-field-compass.js",
+      "bytes": 7019,
+      "sha256": "de4b26b13e1ec13f4b78eff9ab128711e7cc087929ed842b7bfc4737ca06423e",
+      "slot": "after-cartridge",
+      "after": "satnav-waypoint-map"
+    },
+    {
+      "id": "satnav-field-survey",
+      "path": "atlas/modules/202611281725-satnav-field-survey.js",
+      "bytes": 9896,
+      "sha256": "9b166f34684470382218f0a37af89c6260afb12365ff97560d248ac6e4990570",
+      "slot": "after-cartridge",
+      "after": "satnav-field-compass"
+    },
+    {
+      "id": "satnav-offline-plan",
+      "path": "atlas/modules/20261202-g203-04-satnav-walk-saved-plan.js",
+      "bytes": 13270,
+      "sha256": "c0c7ca47b489de8288991204fb9e1d45da9d0dc56dab217d1b3809f66182caf9",
+      "slot": "after-cartridge",
+      "after": "satnav-field-survey"
+    },
+    {
+      "id": "satnav-layout-import",
+      "path": "atlas/modules/202611281725-satnav-layout-import.js",
+      "bytes": 7903,
+      "sha256": "78dec5c313bdb7e8d2a2f80c3bdc6acd07e5beec8dcf27d606e6eb10391cb08e",
+      "slot": "after-cartridge",
+      "after": "satnav-offline-plan"
+    },
+    {
+      "id": "satnav-start-walk",
+      "path": "atlas/modules/satnav-convergence-2km-gate-walk.js",
+      "bytes": 16237,
+      "sha256": "3a1692a012e5c2e466bd4342d14f5f4457f16cc0226b27f3c982a40d88b93aab",
+      "slot": "after-cartridge",
+      "after": "satnav-layout-import"
+    },
+    {
+      "id": "g203-compact-dock",
+      "path": "atlas/modules/g203-compact-dock.js",
+      "bytes": 4059,
+      "sha256": "b465c5252428102ec701c9d12f96cdb4cf7f4d2ff7e6c16081dc70aaf892a833",
+      "slot": "after-cartridge",
+      "after": "satnav-start-walk"
+    },
+    {
+      "id": "g203-compact-panel",
+      "path": "atlas/modules/g203-compact-satnav-panel.js",
+      "bytes": 3352,
+      "sha256": "8936e7fd3d932736e61d819062b11958b90fe772c53bb868d3f0a795a07c3207",
+      "slot": "after-cartridge",
+      "after": "g203-compact-dock"
+    }
+  ],
+  "runtime_pins": [
+    {
+      "path": "tools/satnav/walk/direct-convergence-2km.mjs",
+      "sha256": "0a000a3f9b4cb9b86b9299762128415d1d985586f4ce8c1e6c87ef82dc012c93",
+      "bytes": 2562
+    },
+    {
+      "path": "tools/satnav/guidance/ordered-convergence-2km.mjs",
+      "sha256": "e8495fefab8777052a48cd0dc04fd17e5acbd3e1a2d44d2555fae2f113f9f81e",
+      "bytes": 5410
+    },
+    {
+      "path": "tools/satnav/guidance/convergence-2km.mjs",
+      "sha256": "14b17cc0b32a91f54bf698b672e2374ae589ee7b99480dce598f41653e6e6411",
+      "bytes": 3945
+    },
+    {
+      "path": "atlas/modules/unified-layer-catalogue.mjs",
+      "bytes": 4901,
+      "sha256": "628f6b60103ebc5459700ec3f8b1842791cd147a7dff6214428efb3093337bb8"
+    },
+    {
+      "path": "atlas/modules/unified-layer-search-ui.mjs",
+      "bytes": 6841,
+      "sha256": "f57941cca30ca56efe7188ab8932f71fb3edda09e9ff118972063a2b9edbda09"
+    },
+    {
+      "path": "atlas/modules/unified-destination-contract.mjs",
+      "bytes": 3335,
+      "sha256": "66884efa77ab4760d3ce0816fe6258ec36315da45da957195bc5d52799adfabd"
+    },
+    {
+      "path": "tools/satnav/vendor/9698781539e549deaa6ecaa4a2b34610c1f9fd29/vendor/grid-distance-maths/src/geodesy.mjs",
+      "bytes": 16842,
+      "sha256": "69234c6996c547551237284f87f29d47f05e85916c463f91dc6928f34aaeede3"
+    },
+    {
+      "path": "tools/satnav/vendor/9698781539e549deaa6ecaa4a2b34610c1f9fd29/nav/compass.mjs",
+      "bytes": 1192,
+      "sha256": "a3ca2b0f47ea64e12f76f69c6f17083adeb3f0ae867333c764258009b22cc720"
+    },
+    {
+      "path": "tools/satnav/line/position-overlay.mjs",
+      "bytes": 1194,
+      "sha256": "f59d64361deda3ed5b828f737e3781626c6d027941ce0a47a81adb98a6e1ae1d"
+    },
+    {
+      "path": "tools/satnav/waypoints/state.mjs",
+      "bytes": 2396,
+      "sha256": "3550aca687486b4bc918d00b23837dbf6bb39bf6690417e44f74452a4de3c5d2"
+    },
+    {
+      "path": "tools/satnav/field-reliability/state.mjs",
+      "bytes": 1326,
+      "sha256": "0d70ac32d93554d079d2fd50f6711d9a59137ba130c9b11f0d1249988bd90363"
+    },
+    {
+      "path": "tools/satnav/line/route-follower.mjs",
+      "bytes": 2376,
+      "sha256": "6b60f8481d5ff72c2b17bb41b61a9c318dbad375974029f2dbefc617a3581c5c"
+    }
+  ],
+  "declared_totals": {
+    "cartridge_bytes": 1251559,
+    "runtime_pin_bytes": 52320
+  },
+  "labs": [
+    {
+      "id": "native-dock",
+      "owner": "MOD-03",
+      "cartridges": [
+        "g203-compact-dock"
+      ],
+      "runtime_candidates": [],
+      "source_status": "candidate-mapping-not-closure",
+      "dependency_classes": {
+        "direct_source": "listed cartridge references; verify exact additional imports",
+        "runtime": "listed candidates; inspect remaining transitive dependencies",
+        "geographical_data": "identify actual data requirements or explicitly none",
+        "browser": "Chromium and WebKit"
+      },
+      "inputs": "original button DOM nodes; viewport dimensions",
+      "outputs": "same nodes, listeners and hit geometry",
+      "acceptance": "44px, no overlap, remount, missing/undersized/broken controls rejected",
+      "simulation": "synthetic DOM and fixture listeners; not real map",
+      "status": "pilot-unexecuted",
+      "production_gate": false,
+      "receipt_directory": "receipts/native-dock"
+    },
+    {
+      "id": "satnav-panel",
+      "owner": "MOD-04",
+      "cartridges": [
+        "g203-compact-panel",
+        "g203-compact-dock",
+        "satnav-waypoint-map",
+        "satnav-start-walk"
+      ],
+      "runtime_candidates": [],
+      "source_status": "candidate-mapping-not-closure",
+      "dependency_classes": {
+        "direct_source": "listed cartridge references; verify exact additional imports",
+        "runtime": "listed candidates; inspect remaining transitive dependencies",
+        "geographical_data": "identify actual data requirements or explicitly none",
+        "browser": "browser"
+      },
+      "inputs": "panel toggles and guidance state",
+      "outputs": "visibility and unchanged active guidance",
+      "acceptance": "open/close/reopen; guidance persists; real integration separately",
+      "simulation": "DOM/map and route boundary TBD",
+      "status": "planned",
+      "production_gate": false,
+      "receipt_directory": "receipts/satnav-panel"
+    },
+    {
+      "id": "gps-compass",
+      "owner": "MOD-05",
+      "cartridges": [
+        "satnav-waypoint-map",
+        "satnav-field-compass"
+      ],
+      "runtime_candidates": [
+        "tools/satnav/vendor/9698781539e549deaa6ecaa4a2b34610c1f9fd29/vendor/grid-distance-maths/src/geodesy.mjs",
+        "tools/satnav/vendor/9698781539e549deaa6ecaa4a2b34610c1f9fd29/nav/compass.mjs",
+        "tools/satnav/line/position-overlay.mjs",
+        "tools/satnav/waypoints/state.mjs",
+        "tools/satnav/field-reliability/state.mjs",
+        "tools/satnav/line/route-follower.mjs"
+      ],
+      "source_status": "candidate-mapping-not-closure",
+      "dependency_classes": {
+        "direct_source": "listed cartridge references; verify exact additional imports",
+        "runtime": "listed candidates; inspect remaining transitive dependencies",
+        "geographical_data": "identify actual data requirements or explicitly none",
+        "browser": "browser and JS"
+      },
+      "inputs": "position, heading, accuracy, drag/zoom",
+      "outputs": "camera and position state",
+      "acceptance": "one subscription; stale fix; pause/resume and zoom preserved",
+      "simulation": "sensor boundary; map adapter if needed",
+      "status": "planned",
+      "production_gate": false,
+      "receipt_directory": "receipts/gps-compass"
+    },
+    {
+      "id": "walking",
+      "owner": "MOD-04",
+      "cartridges": [
+        "satnav-start-walk",
+        "satnav-waypoint-map",
+        "satnav-field-survey"
+      ],
+      "runtime_candidates": [
+        "tools/satnav/walk/direct-convergence-2km.mjs",
+        "tools/satnav/guidance/ordered-convergence-2km.mjs",
+        "tools/satnav/guidance/convergence-2km.mjs",
+        "tools/satnav/vendor/9698781539e549deaa6ecaa4a2b34610c1f9fd29/vendor/grid-distance-maths/src/geodesy.mjs",
+        "tools/satnav/waypoints/state.mjs",
+        "tools/satnav/field-reliability/state.mjs",
+        "tools/satnav/line/route-follower.mjs"
+      ],
+      "source_status": "candidate-mapping-not-closure",
+      "dependency_classes": {
+        "direct_source": "listed cartridge references; verify exact additional imports",
+        "runtime": "listed candidates; inspect remaining transitive dependencies",
+        "geographical_data": "identify actual data requirements or explicitly none",
+        "browser": "browser and JS"
+      },
+      "inputs": "route, position sequence, entrance permission",
+      "outputs": "guidance, waypoint and transition state",
+      "acceptance": "deviation; near-gate no switch; confirmed crossing; ambiguous explicit action",
+      "simulation": "deterministic route and position replay",
+      "status": "planned",
+      "production_gate": false,
+      "receipt_directory": "receipts/walking"
+    },
+    {
+      "id": "saved-plans",
+      "owner": "MOD-08",
+      "cartridges": [
+        "satnav-offline-plan",
+        "satnav-layout-import"
+      ],
+      "runtime_candidates": [
+        "atlas/modules/unified-destination-contract.mjs"
+      ],
+      "source_status": "candidate-mapping-not-closure",
+      "dependency_classes": {
+        "direct_source": "listed cartridge references; verify exact additional imports",
+        "runtime": "listed candidates; inspect remaining transitive dependencies",
+        "geographical_data": "identify actual data requirements or explicitly none",
+        "browser": "browser"
+      },
+      "inputs": "plan, schema, storage state",
+      "outputs": "restored plan or explicit rejection",
+      "acceptance": "round trip; malformed and older format; offline recovery",
+      "simulation": "storage fixtures",
+      "status": "planned",
+      "production_gate": false,
+      "receipt_directory": "receipts/saved-plans"
+    },
+    {
+      "id": "ukpn-viewport",
+      "owner": "MOD-06",
+      "cartridges": [
+        "ukpn-secondary-substations",
+        "ukpn-secondary-card",
+        "substation-intelligence",
+        "streaming-parquet-bridge"
+      ],
+      "runtime_candidates": [],
+      "source_status": "candidate-mapping-not-closure",
+      "dependency_classes": {
+        "direct_source": "listed cartridge references; verify exact additional imports",
+        "runtime": "listed candidates; inspect remaining transitive dependencies",
+        "geographical_data": "official UKPN dataset pin outstanding; synthetic fixtures separate",
+        "browser": "browser, Python/DuckDB if appropriate"
+      },
+      "inputs": "viewport, enable state, request sequence",
+      "outputs": "official-only features, request/cache state",
+      "acceptance": "default off; stale response ignored; dedup; eviction; OSM separate",
+      "simulation": "deterministic data and fetch; authoritative dataset separately",
+      "status": "planned",
+      "production_gate": false,
+      "receipt_directory": "receipts/ukpn-viewport"
+    },
+    {
+      "id": "layer-controls",
+      "owner": "MOD-06",
+      "cartridges": [
+        "substation-intelligence",
+        "ukpn-secondary-substations",
+        "vicinity-controls-rescue",
+        "g203-compact-dock"
+      ],
+      "runtime_candidates": [
+        "atlas/modules/unified-layer-catalogue.mjs",
+        "atlas/modules/unified-layer-search-ui.mjs"
+      ],
+      "source_status": "candidate-mapping-not-closure",
+      "dependency_classes": {
+        "direct_source": "listed cartridge references; verify exact additional imports",
+        "runtime": "listed candidates; inspect remaining transitive dependencies",
+        "geographical_data": "identify actual data requirements or explicitly none",
+        "browser": "browser"
+      },
+      "inputs": "layer toggles and viewport",
+      "outputs": "independent OSM/UKPN states",
+      "acceptance": "no accidental enable; real and proxy controls consistent",
+      "simulation": "map and data boundary TBD",
+      "status": "planned",
+      "production_gate": false,
+      "receipt_directory": "receipts/layer-controls"
+    },
+    {
+      "id": "grid-engine",
+      "owner": "MOD-07",
+      "cartridges": [
+        "sld-sandbox",
+        "substation-intelligence"
+      ],
+      "runtime_candidates": [
+        "tools/satnav/vendor/9698781539e549deaa6ecaa4a2b34610c1f9fd29/vendor/grid-distance-maths/src/geodesy.mjs"
+      ],
+      "source_status": "candidate-mapping-not-closure",
+      "dependency_classes": {
+        "direct_source": "listed cartridge references; verify exact additional imports",
+        "runtime": "listed candidates; inspect remaining transitive dependencies",
+        "geographical_data": "identify actual data requirements or explicitly none",
+        "browser": "JS and browser"
+      },
+      "inputs": "coordinates, voltage, missing values",
+      "outputs": "distance, selection, explicit errors",
+      "acceptance": "independent numerical oracle; unit and bounds; no connection approval",
+      "simulation": "deterministic assets; independent oracle",
+      "status": "planned",
+      "production_gate": false,
+      "receipt_directory": "receipts/grid-engine"
+    },
+    {
+      "id": "vicinity",
+      "owner": "MOD-08",
+      "cartridges": [
+        "pipeline-vicinity-button",
+        "vicinity-focus",
+        "vicinity-controls-rescue",
+        "uk-offtakers-overlay",
+        "satnav-layout-import",
+        "uk-gazetteer-flyto"
+      ],
+      "runtime_candidates": [
+        "atlas/modules/unified-destination-contract.mjs"
+      ],
+      "source_status": "candidate-mapping-not-closure",
+      "dependency_classes": {
+        "direct_source": "listed cartridge references; verify exact additional imports",
+        "runtime": "listed candidates; inspect remaining transitive dependencies",
+        "geographical_data": "identify actual data requirements or explicitly none",
+        "browser": "browser and JS"
+      },
+      "inputs": "selected asset and destination",
+      "outputs": "identity, coordinates and source attribution",
+      "acceptance": "handoff identity; malformed and repeated events rejected or idempotent",
+      "simulation": "synthetic asset fixtures; real pair tests separate",
+      "status": "planned",
+      "production_gate": false,
+      "receipt_directory": "receipts/vicinity"
+    },
+    {
+      "id": "composer",
+      "owner": "MOD-01",
+      "cartridges": [
+        "streaming-parquet-bridge",
+        "uk-gazetteer-flyto",
+        "substation-intelligence",
+        "sld-sandbox",
+        "uk-lightning-overlay",
+        "uk-offtakers-overlay",
+        "pipeline-vicinity-button",
+        "vicinity-focus",
+        "vicinity-controls-rescue",
+        "ukpn-secondary-substations",
+        "ukpn-secondary-card",
+        "satnav-waypoint-map",
+        "satnav-field-compass",
+        "satnav-field-survey",
+        "satnav-offline-plan",
+        "satnav-layout-import",
+        "satnav-start-walk",
+        "g203-compact-dock",
+        "g203-compact-panel"
+      ],
+      "runtime_candidates": [
+        "tools/satnav/walk/direct-convergence-2km.mjs",
+        "tools/satnav/guidance/ordered-convergence-2km.mjs",
+        "tools/satnav/guidance/convergence-2km.mjs",
+        "atlas/modules/unified-layer-catalogue.mjs",
+        "atlas/modules/unified-layer-search-ui.mjs",
+        "atlas/modules/unified-destination-contract.mjs",
+        "tools/satnav/vendor/9698781539e549deaa6ecaa4a2b34610c1f9fd29/vendor/grid-distance-maths/src/geodesy.mjs",
+        "tools/satnav/vendor/9698781539e549deaa6ecaa4a2b34610c1f9fd29/nav/compass.mjs",
+        "tools/satnav/line/position-overlay.mjs",
+        "tools/satnav/waypoints/state.mjs",
+        "tools/satnav/field-reliability/state.mjs",
+        "tools/satnav/line/route-follower.mjs"
+      ],
+      "source_status": "candidate-mapping-not-closure",
+      "dependency_classes": {
+        "direct_source": "listed cartridge references; verify exact additional imports",
+        "runtime": "listed candidates; inspect remaining transitive dependencies",
+        "geographical_data": "identify actual data requirements or explicitly none",
+        "browser": "Python or Node and Git"
+      },
+      "inputs": "manifest, original blobs, shell and order",
+      "outputs": "verified ordered inventory or explicit failure",
+      "acceptance": "missing, duplicate, corrupted, out-of-order pins fail; integrated composer test separately",
+      "simulation": "no simulation for provenance",
+      "status": "planned",
+      "production_gate": false,
+      "receipt_directory": "receipts/composer"
+    },
+    {
+      "id": "performance",
+      "owner": "MOD-09",
+      "cartridges": [],
+      "runtime_candidates": [],
+      "source_status": "candidate-mapping-not-closure",
+      "dependency_classes": {
+        "direct_source": "listed cartridge references; verify exact additional imports",
+        "runtime": "listed candidates; inspect remaining transitive dependencies",
+        "geographical_data": "identify actual data requirements or explicitly none",
+        "browser": "browser and Python"
+      },
+      "inputs": "same defect and inputs, isolated and integrated variants",
+      "outputs": "time, bytes, memory and failures",
+      "acceptance": "comparable repetitions and startup costs; no unsupported savings",
+      "simulation": "same declared fixtures for comparison",
+      "status": "planned",
+      "production_gate": false,
+      "receipt_directory": "receipts/performance"
+    },
+    {
+      "id": "export",
+      "owner": "MOD-02",
+      "cartridges": [],
+      "runtime_candidates": [],
+      "source_status": "candidate-mapping-not-closure",
+      "dependency_classes": {
+        "direct_source": "listed cartridge references; verify exact additional imports",
+        "runtime": "listed candidates; inspect remaining transitive dependencies",
+        "geographical_data": "identify actual data requirements or explicitly none",
+        "browser": "Teleprinter and Git"
+      },
+      "inputs": "capability and exact revision",
+      "outputs": "file paths, ranges, hashes, omissions",
+      "acceptance": "faithful inventory; dependency gaps explicit; no silent truncation",
+      "simulation": "no simulation for provenance",
+      "status": "planned",
+      "production_gate": false,
+      "receipt_directory": "receipts/export"
+    }
+  ],
+  "independent_qa": {
+    "owner": "MOD-10",
+    "scope": "all labs; controlled mutations and evidence review"
+  },
+  "receipt_required": [
+    "lab",
+    "source_commit",
+    "generation",
+    "source_hashes",
+    "execution_environment",
+    "fixture_hashes",
+    "simulation_boundary",
+    "duration_ms",
+    "planned",
+    "passed",
+    "failed",
+    "blocked",
+    "skipped",
+    "limitations"
+  ],
+  "policy": {
+    "offline_first": true,
+    "automatic_publication": false,
+    "default_runner_registration": false,
+    "production_modifications": false
+  }
+}
