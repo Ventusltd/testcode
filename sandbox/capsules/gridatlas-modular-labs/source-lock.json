@@ -1,0 +1,10 @@
+{
+  "repository": "Ventusltd/gridatlas",
+  "commit": "1059f8ca9ecc36242c2f55e29cc3a3cca754d004",
+  "generation": "202612020930",
+  "manifest": "atlas/v/202612020930/current.json",
+  "id": "g203-compact-dock",
+  "path": "atlas/modules/g203-compact-dock.js",
+  "bytes": 4059,
+  "sha256": "b465c5252428102ec701c9d12f96cdb4cf7f4d2ff7e6c16081dc70aaf892a833"
+}
