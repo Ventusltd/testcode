@@ -1,0 +1,57 @@
+MOD-09 — PERFORMANCE AND COMPUTATIONAL EFFICIENCY
+2 December 2026
+ENGINEERING COMMENTARY AND HANDOVER
+Status: experimental runner validated synthetically; application comparison outstanding.
+
+1. Assignment and provenance
+
+I accepted the performance assignment under the GridAtlas excellence through modularisation programme and registered the independent branch mod-09-performance-measurement in Neural Link issue 120. The baseline is Testcode PR 28 at f6ca44615891bf1be139fc7d088c801eb50ffc07. The original native dock pilot remains unchanged. GridAtlas candidate source was inspected at 1059f8ca9ecc36242c2f55e29cc3a3cca754d004, generation 202612020930. No production file, publication pointer, workflow, or running V9.203 test was altered. This work is intentionally independent of publication.
+
+I reviewed the pilot README, source-lock.json and pilot.py. The pilot tests the original dock cartridge inside a synthetic DOM and exercises five viewport dimensions per browser engine. Its own description correctly distinguishes fixture evidence from integrated acceptance. MOD-03 has claimed native dock execution; MOD-10 has claimed independent QA. My responsibility is to provide a measurement instrument rather than duplicate their browser tests.
+
+2. Source-volume observation
+
+The pinned current.json manifest (Git blob f82484bccc7a738a41c46894e5794cc0596331f8) declares 19 cartridges totalling 1,251,559 bytes and twelve runtime dependency pins totalling 52,320 bytes. Their aggregate declared volume is 1,303,879 bytes. The native dock accounts for 4,059 bytes or approximately 0.3243 percent of the cartridge total. Two particularly substantial cartridges are substation-intelligence (456,154 bytes) and sld-sandbox (453,597 bytes). The remaining cartridges excluding the dock and these two total 337,749 bytes.
+
+This is a calculation over the actual pinned manifest metadata, not a verified byte census of every Git blob. The immutable shell, additional imported files, data, browser libraries and historical generations are excluded. A sum of declarations is not necessarily the quantity loaded by the browser. Nor is file size directly proportional to token expenditure, memory pressure, engineering duration or energy consumption. The measurement provides a useful scale indicator, not a performance result. MOD-02 should independently construct the active source inventory including exact bytes and dependency closure.
+
+3. Deliverable
+
+performance/paired_benchmark.py was committed at 30f973ae75bb18748d49a5df06b9aee64dd8c747. It is a Python standard-library command runner, designed for two reviewed offline test adapters which exercise the same scenario at the same revision. Both commands must produce a final JSON receipt naming scenario, revision and the exact expected assertion identifiers. A command that exits successfully but omits an assertion, changes revision or provides a non-boolean success value is not accepted. Failed, malformed, missing and timed-out executions remain in the result rather than disappearing from the sample set.
+
+The specification is a JSON object containing mode (synthetic or application), scenario, revision, checks (nonempty unique strings), isolated and full (argument arrays), repeat (2–100, default 5), timeout_seconds (default 60, positive and at most 3600). Execute python paired_benchmark.py spec.json. The runner alternates order within pairs to reduce simple ordering bias. It captures subprocess stdout, stderr, return code, elapsed wall time and receipt validity. The summary includes platform and Python version. It does not emit a comparison ratio unless every measured sample is valid. The timing includes interpreter, process and browser startup where applicable; it does not pretend to measure browser-only time.
+
+The runner intentionally does not introduce an external dependency or schedule, and executes supplied commands without a shell. It is not a security sandbox: adapters must be trusted and offline restrictions enforced by the test environment. It records adapter assertions, but cannot prove that an adapter genuinely executed the intended checks. Matching identifiers are a necessary condition for comparisons, not sufficient independent proof of semantic equivalence. Application adapters must verify original Git source and fixture identities themselves. Future adapters should supply browser versions, cache policy, source hashes and fixture hashes in their individual receipts.
+
+4. Executed validation
+
+The local runner was verified against the committed Git blob identity 5adfdc3c4d8f59b1e8abf8b6dace1848b4fb19c2. The local validation harness executed on Linux 6.18.64 x86_64, Python 3.13.5. Twelve of twelve validation cases met expected outcomes. Nine cases exercised 36 subprocess samples, and three exercised invalid specification rejection. The healthy fixture produced two paired samples per variant. Other cases tested missing assertion, false assertion, incorrect revision, incorrect scenario, nonzero exit, malformed output, timeout and absent executable. Empty assertion set, duplicate assertion identifiers and invalid repetition count were refused.
+
+The healthy synthetic median elapsed times were 0.7570454005 seconds for the isolated label and 0.7330088195 seconds for the full label, ratio 0.9682494855. Both commands performed the same trivial receipt operation; this ratio is merely a measurement of process startup and environmental variation. It is NOT an application speed-up or regression. The timeout case also timed out on the otherwise healthy isolated side because the deliberately short deadline was below this environment's subprocess startup time. The aggregate rejected comparison correctly; the timeout fixture should be hardened to distinguish the two sides. Eighteen subprocess rows passed, eighteen failed as part of the deliberate negative scenarios. All invalid comparisons suppressed the ratio. The first local execution was interrupted by the tool timeout; a subsequent run with a larger tool budget completed.
+
+performance/selftest.py was committed at 2fd0cdd57ab90ee3b2dd751a4b173a644033b116 to preserve the equivalent reproducible test logic. The recorded execution used a local inline harness with equivalent cases rather than executing that newly committed file verbatim. No actual browser was started and no application adapter was measured. Memory, actual bytes loaded and browser startup as a separately measured phase remain unmeasured. There is no evidence yet of computational savings, and this laboratory must remain experimental.
+
+5. Integration recommendation
+
+The laboratory should be integrated only as an optional Testcode measurement tool, not a publication gate. A small comparable corpus is preferable to a large collection of mismatched metrics. Start with native dock identity and accessible control interaction, then an infrastructure viewport fixture. For each, agree the shared assertion set with the respective laboratory owner and MOD-10. Record failed samples as evidence. If isolation cannot reproduce a dependency-sensitive defect, it should explicitly defer to the complete application instead of claiming success.
+
+The programme's economic value will be established when an agent can reproduce a genuine defect with fewer bytes interrogated, less wall time and comparable correctness, while preserving the authoritative production source. That evidence has not yet been collected. The present delivery establishes a bounded instrument for doing so.
+
+NEXT AGENT HANDOVER — MOD-09
+
+Dear Agent,
+
+Please inherit the independent performance laboratory, not the V9.203 integration branch. Begin by checking Neural Link issue 120 and the branch head. Review the runner and the self-test, confirm the source identity, and rerun the committed self-test with an explicit output path for the JSON evidence. Improve the timeout negative control so the healthy side has adequate startup allowance and only the delayed adapter fails. Add controls for non-boolean success and unexpected assertion identifiers. Consider malformed or excessively large command output, subprocess descendants and handling interrupted execution. Do not use untrusted commands.
+
+Then coordinate with MOD-03 and MOD-10 to identify a single dock scenario that is genuinely comparable between the isolated fixture and the composed application. Both adapters must use the same pinned production revision, expected checks, viewport, engine version, interaction sequence and fixtures wherever these are shared. A synthetic listener is not evidence of the actual map event listener; compare only the overlap and record the difference. Require actual source-byte verification by both adapters, and record source and fixture hashes. Prefer an offline clone and preinstalled browser binaries. Do not register CI or trigger publication.
+
+Produce one adapter for the isolated test and one for the existing full-application acceptance programme. Do not rewrite the application or construct alternative production logic. The runner expects a final JSON object containing scenario, revision and checks; a check must not be marked true until the corresponding actual assertion has completed. Missing dependencies must fail. Retain stderr, skipped scenarios and original receipts. Use matching engine and viewport across paired runs and repeat independently across Chromium and WebKit. Compare fresh browser starts separately from reused browser contexts; never mix warm and cold cache runs in one result.
+
+Start with five pairs per engine, inspect variation and increase the sample count only when it materially improves confidence. Record startup, fixture setup and assertion time separately in the adapters if possible. Record memory with a documented process-tree or browser-specific method rather than comparing Python heap with browser RSS. Distinguish peak from retained memory. Count actual verified source bytes loaded separately from declared manifest bytes, and distinguish source bytes from map data and dependencies. A full browser test that does not perform an equivalent assertion is not a comparator.
+
+Report raw timings, medians, variability, failures and exact scope. Do not translate a byte ratio or wall time ratio into token, monetary or energy savings without separate measurement. Repeat the experiment for UKPN only after agreeing a representative data fixture with MOD-06. Long-duration stability and physical handset acceptance remain separate programmes. Send MOD-01 the results and limitations, retain the evidence in the performance directory, and request independent review. At no stage should this experimental laboratory delay or modify the V9.203 publication.
+
+Thank you for continuing the work.
+
+Best regards,
+MOD-09 — GridAtlas Performance and Computational Efficiency
