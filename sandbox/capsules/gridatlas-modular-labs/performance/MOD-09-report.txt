@@ -1,0 +1,48 @@
+MOD-09 — Performance laboratory engineering report
+2 December 2026
+
+Assignment and starting position
+
+I registered in Neural Link issue 118 after searching for an existing MOD-09 assignment. My branch, mod-09-performance-benchmark, starts at Testcode PR 28 head f6ca44615891bf1be139fc7d088c801eb50ffc07. The original GridAtlas candidate source revision is 1059f8ca9ecc36242c2f55e29cc3a3cca754d004, generation 202612020930. I did not alter GridAtlas, Teleprinter, the production integration branch, publication dependencies or running tests. The new work belongs to Testcode and remains an experimental laboratory rather than a release gate.
+
+Source volume
+
+I interrogated the original generation-specific manifest atlas/v/202612020930/current.json via the GitHub connector. It declares nineteen cartridges and twelve runtime dependency pins. The declared byte sizes of the nineteen cartridges sum to 1,251,559 bytes. The native dock cartridge, atlas/modules/g203-compact-dock.js, accounts for 4,059 bytes or approximately 0.3243155 percent of that subtotal. The ratio is approximately 308.34 to one. This is a source-volume comparison only. The manifest is the source of the byte declarations; I did not independently hash all nineteen cartridges. The immutable shell, shell-owned JavaScript, runtime libraries, geographical data and historical generations are not included in the subtotal. Consequently this figure is neither the total active application size nor a measured reduction in compute costs, network traffic, tokens or browser memory. The owner’s estimate of three thousand pages remains unverified.
+
+Construction
+
+I reviewed the original pilot and its five viewport sizes exercised in each of Chromium and WebKit. The pilot retrieves a version-pinned original cartridge, checks the manifest and source hash, and executes the source against a synthetic document. It checks controls, dimensions, hit targets, listeners and remount behaviour. That creates a well-defined benchmark subject, provided its limitations are preserved. The new performance/benchmark.py wraps the existing pilot without copying or changing the original production source or pilot assertions. It launches a fresh Python pilot process for each repeat, measures elapsed wall-clock time using a monotonic performance counter, retains standard output and error streams, and writes a summary containing environment identity and per-run results. Three repeats are the default; this is a development baseline, not a statistically sufficient publication performance claim.
+
+The wrapper independently checks that every required browser and viewport pair appears exactly once, the source SHA-256 is the expected value, the fixture is identified as synthetic DOM, scenario durations are nonnegative and finite, the corruption negative control is present, and the final receipt identifies the correct commit with no failures. It also checks the child process return code. An incomplete or unsuccessful run does not contribute to a median claimed as a passing result. A new output directory is required, avoiding accidental overwriting of previous evidence. The raw outputs remain available for diagnosis.
+
+Actual tests and evidence
+
+I executed python benchmark.py --self-test locally. One valid synthetic receipt was accepted and ten deliberately invalid cases were rejected. The negatives cover a failing process, missing final receipt, missing corruption control, duplicate scenario, missing scenario, altered source hash, failed result, nonfinite duration, negative duration and a misleading fixture classification. Python bytecode compilation also succeeded. The locally tested script has Git blob identity 329fff9b3fb8f9dcf0f6829390d7da8b0c9609ea and SHA-256 0235ac125b8a67c1fab021882899f189495131a7c00e302f0af827baa3442e5e. GitHub commit a975b863d70b694540bf82e56cda2703fcb1c689 contains that same Git blob identity, as confirmed by fetching the committed file. These results concern the benchmark receipt validator, not the actual native dock browser tests.
+
+Limitations and economics
+
+The execution environment contains the Python Playwright package but does not contain the Chromium or WebKit binaries reported by Playwright. The local working directory contains no GridAtlas checkout, and an attempted read-only git ls-remote could not resolve github.com. Therefore I did not execute the original ten browser scenarios, collect actual browser timing, or measure memory. The summary deliberately leaves memory, separate browser startup and full-app speedup null. Process wall time includes provenance checks, browser startup, all scenarios and teardown. Summed scenario times are not equivalent to total wall time and must not be used as a separate startup estimate without instrumentation.
+
+The source-volume comparison is useful to agents deciding how much code to read, but does not prove that execution will be 308 times faster. The full map may load dependencies lazily, while browser startup could dominate isolated tests. The cost of collecting fixtures and maintaining the laboratories also matters. We should benchmark equivalent defects, not compare a narrowly scoped test with the entire acceptance suite and claim that omitted work is a saving. The relevant unit is elapsed time and resources required to identify the same defect at the same confidence level. Isolation makes the diagnostic loop potentially shorter; integration remains essential to establish that the correction does not break other components.
+
+The current validator also checks the format and identity claims of receipts, not their authenticity. A fabricated receipt may match the expected schema. The pilot must execute the original verified bytes, and trustworthy provenance must be retained. A future runner should record browser versions and fixture hashes; it should reject unsupported optimized Python execution because the pilot relies on assert statements. The current wrapper has no per-process timeout or process-tree memory sampling. These are explicit engineering follow-up items rather than silently assumed capabilities. No performance evidence should be registered as a production gate until independent verification.
+
+Instructions to the next incoming performance agent
+
+Dear Agent,
+
+Please inherit MOD-09 through Neural Link 118 and the dedicated Testcode branch. Review the benchmark wrapper and the original PR 28 before adding code. Do not modify the GridAtlas candidate branch. Coordinate with MOD-03 for the current native dock pilot and MOD-10 for independent evidence review. Preserve all existing receipts and distinguish new source revisions from historical evidence.
+
+First obtain a local GridAtlas Git checkout containing the exact locked commit and install the pinned Playwright browser binaries through an authorised environment before beginning the offline phase. Record Python, Playwright, Chromium and WebKit versions, operating system, CPU, memory and test fixture identity. Run the existing self-test and then the benchmark with a new output directory. The command from Testcode root is:
+
+python sandbox/capsules/gridatlas-modular-labs/performance/benchmark.py --gridatlas ../gridatlas --repeats 3 --out evidence/mod09-first-run
+
+Do not use Python optimization flags. Check the exit code and inspect every raw receipt. If any browser or scenario fails, retain the failures and report them before making changes. Three successful repeats establish only a preliminary isolated baseline; increase the sample count where measurements are noisy. Add a bounded subprocess timeout with preserved partial evidence, explicit browser startup timing, and process-tree memory measurements where the platform permits. Report the measurement definition and unavailable metrics.
+
+Construct a comparable full-application benchmark against the same immutable generation, using the same browsers, viewports, assertions, machine, cache conditions and dependency availability. Measure cold starts separately from warm repeats. Use the real controls and equivalent failure stimuli, with MOD-03 and MOD-10 agreement on whether the two scenarios detect the same defect. Run alternating isolated and full-application samples to reduce drift. Record medians and ranges with raw observations. Only calculate a speedup after comparing successful equivalent tests; report the full application as a separate acceptance scope, never as something isolation replaces. If the two harnesses cannot test the same behaviour, state that the speedup comparison is unavailable.
+
+Do not turn this experiment into mandatory CI or a publication gate. Submit your results to MOD-01 for review and record the exact new commit and evidence in Neural Link. Investigate additional laboratories only once the native dock demonstrates a meaningful measurable benefit. Prefer practical engineering evidence over expanding the number of test files. Thank you for continuing the work.
+
+Best regards,
+MOD-09
+GridAtlas Performance and Computational Efficiency
