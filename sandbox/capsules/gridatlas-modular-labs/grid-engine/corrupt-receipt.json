@@ -1,0 +1,46 @@
+{
+  "lab": "grid-engine",
+  "source_commit": "1059f8ca9ecc36242c2f55e29cc3a3cca754d004",
+  "generation": "202612020930",
+  "source_hashes": [
+    {
+      "commit": "1059f8ca9ecc36242c2f55e29cc3a3cca754d004",
+      "generation": "202612020930",
+      "path": "tools/satnav/vendor/9698781539e549deaa6ecaa4a2b34610c1f9fd29/vendor/grid-distance-maths/src/geodesy.mjs",
+      "bytes": 16842,
+      "sha256": "69234c6996c547551237284f87f29d47f05e85916c463f91dc6928f34aaeede3"
+    }
+  ],
+  "test_head": "78f38fd8a889f6bc15a6c73b98d99ad29d8c9b23",
+  "execution_command": [
+    "/opt/nvm/versions/node/v22.16.0/bin/node",
+    "/mnt/data/mod07/geodesy-lab.mjs",
+    "/mnt/data/mod07"
+  ],
+  "execution_environment": {
+    "node": "v22.16.0",
+    "platform": "linux",
+    "arch": "x64"
+  },
+  "fixture_hashes": [
+    {
+      "path": "geodesy-lab.mjs",
+      "sha256": "1af5554dcf1ac2e67901c15bb346353e3870e08561fbf5948b89ac4183de286d",
+      "bytes": 5298
+    }
+  ],
+  "simulation_boundary": "Synthetic numerical coordinates; original geodesy module only; no browser, map, network or electrical data",
+  "planned": 15,
+  "passed": 0,
+  "failed": 0,
+  "blocked": 15,
+  "skipped": 0,
+  "scenarios": [],
+  "limitations": [
+    "No Grid Engine integration, voltage classification, actual substation selection or connection assessment. Invalid input behaviour is characterised separately, not approved."
+  ],
+  "source_verified": false,
+  "blocker": "original source pin mismatch",
+  "duration_ms": 3.8422860000000014,
+  "exit_status": 1
+}
