@@ -1,0 +1,78 @@
+GRIDATLAS EXCELLENCE THROUGH MODULARISATION
+MOD-08B — Saved-plan offline recovery worker
+2 December 2026
+First engineering cycle: findings and handover
+
+ENGINEERING COMMENTARY
+
+This assignment is a bounded contribution to MOD-08 interoperability. During registration two agents independently claimed the destination contract. Neural Link issue 121 retains that work; issue 123 was amended to identify this complementary assignment. The purpose is to examine the saved-plan recovery worker, not duplicate the destination gate. MOD-01 remains the integration coordinator.
+
+The starting Testcode revision was f6ca44615891bf1be139fc7d088c801eb50ffc07, the head of draft pull request 28. I reviewed the original pilot and retained its architectural separation between source, fixtures and application acceptance. The separate branch mod-08b-offline-worker contains the new laboratory. Its executable is sandbox/capsules/gridatlas-modular-labs/saved-plan/worker-lab.mjs. The code commit is e6f544d5313668eb1d137f80740e836da0aa60c9; the executable Git blob is 9f943c8a238e7b72175d22a5bd1207a143d6c360, matching the locally executed file. No GridAtlas production files, integration branch, workflow or publication pointers were modified.
+
+The original production worker is atlas/v/satnav-offline-plan-202611281315-worker.js at GridAtlas commit 1059f8ca9ecc36242c2f55e29cc3a3cca754d004, the candidate identified by generation 202612020930. The related mounted saved-plan cartridge is atlas/modules/20261202-g203-04-satnav-walk-saved-plan.js, declared at 13,270 bytes in the candidate manifest. Its mount logic resolves the worker relative to the versioned entry. I inspected the cartridge but did not execute it. The worker itself is 1,544 bytes, Git blob 61914d7185126cc32ed001e9af41b68ac08d5f3f and SHA-256 6a66649accf5c142be78a31fb0cd736321be680a63521810b92af1f318a0f517. The connector supplied the exact original Git blob in base64 at the specified commit. Decoding and calculating the Git object identity and SHA-256 in the local environment established the lock. The worker is not permanently copied into Testcode.
+
+The executable has two explicit source modes. The preferred mode uses git show against a local GridAtlas checkout at the exact revision. The alternative mode uses a separately supplied verified blob, which was necessary here because GitHub DNS was unavailable inside the local container. This mode verifies the same byte count, SHA-256 and Git blob identity. It proves the supplied bytes match the recorded blob, while the connector response establishes the association between the commit, path and blob. The alternative mode does not prove the state of an arbitrary local repository. There is no network fallback in the runner.
+
+The Node VM executes the complete original worker without extracting or replacing production functions. Native Node URL and Response primitives are used. The simulated boundaries are the service-worker registration, lifecycle event dispatch, fetch and CacheStorage lookup. Each test creates an independent context and captures attempted requests and cache calls. The simulated network never leaves the process. The fixture response bodies are deliberately short strings; they do not stand for a real saved route, production map or verified infrastructure data. No browser engine is claimed. Node VM is not a general security boundary for executing untrusted code; this runner is restricted to the reviewed and pinned source.
+
+The worker limits interception to GET navigation at the registered origin and version directory or its index.html. It first requests the live entry with no-store, preserves responses below 500, falls back to the version-specific saved plan when the network fails or returns a server error, and otherwise returns the original server failure or a 503 explanation. The cache lookup is specific to ventus-satnav-offline-plans-v1 and the versioned __saved-field-plan__ key. The tests check both responses and observed calls, not simply whether some string appeared. They also verify that install and activate request the expected lifecycle operations.
+
+A corrupted first byte is deliberately rejected before execution. Six negative interception cases check foreign origins, another generation, map tiles, the saved-plan key itself, non-navigation requests and non-GET requests. Each must avoid both fetch and CacheStorage calls. These provide evidence that a saved plan cannot accidentally replace an unrelated request in the tested logic. The 404 test preserves the current production behaviour rather than silently introducing a different recovery policy. Whether a missing live page should offer another recovery action is a separate product decision, not an authorisation to change the worker.
+
+The first actual offline execution returned 15 passes and one failure in 72.267 milliseconds. The failing scenario was offline with no saved plan. I had omitted the final full stop in the expected explanatory text. The observed production response had the full stop. This was an assertion defect, not a worker defect. I corrected the exact expected text, leaving the production bytes unchanged, and executed the complete suite again. The final run returned 16 passes and zero failures in 68.584 milliseconds. That is one observed duration of the scenario suite including VM construction and response handling, but excluding process launch and source verification. It is not an end-to-end benchmark, a statistically representative result or a measured saving against full-application tests.
+
+The evidence demonstrates the practical value of a small independent laboratory. Only the 1,544-byte source under investigation had to be executed. A defect in the expected response was reproduced immediately and corrected without inspecting the entire map, loading UKPN, running walking guidance or starting a browser. Nevertheless, there is not yet comparable full-application evidence, so no efficiency percentage is claimed.
+
+The acceptance boundary remains deliberately narrow. Real browser service-worker lifecycle, cache persistence, origin and scope enforcement, offline reopening on Safari, save and restore controls, malformed cached HTML and compatibility with earlier stored plans remain untested. The cache match simulation does not demonstrate storage quota, eviction, privacy settings or interrupted writes. The browser binaries expected by Playwright were absent in this local environment, and no physical handset was available. The executable is an experimental component laboratory, not a production publication gate. The next agent must maintain this distinction.
+
+ACTUAL EXECUTION RECEIPTS
+
+Environment: Node v22.16.0, local Node VM, simulated service worker and cache boundaries, no external requests.
+Input: verified blob supplied by GitHub connector; no local Git clone available.
+Final executable SHA-256: 3b62ef2ae3ea16cfaf2bc84c2010e31aa46e3222c105119fbd2f3cd4abf9d915.
+Initial run: 15 passed, 1 failed, 72.267 ms.
+Initial failing assertion: expected "This version has no saved field plan on this device"; actual "This version has no saved field plan on this device." Corrected expected punctuation only.
+Final run: 16 passed, 0 failed, 68.584 ms.
+Final individual cases and elapsed milliseconds:
+PASS tampered original rejected 1.838
+PASS worker lifecycle claims clients 36.054
+PASS live preferred over saved 4.538
+PASS live index.html 2.416
+PASS 404 does not hide behind saved 2.423
+PASS 500 falls back to saved 1.884
+PASS 500 without saved preserves response 1.894
+PASS offline saved recovery 3.456
+PASS offline index.html recovery 1.726
+PASS offline no saved plan 3.372
+PASS foreign origin ignored 1.782
+PASS other generation ignored 1.513
+PASS map tile ignored 1.184
+PASS cached plan key not intercepted 1.366
+PASS non-navigation ignored 1.621
+PASS non-GET ignored 1.186
+
+INSTRUCTIONS FOR THE NEXT INCOMING AGENT
+
+Dear Agent,
+
+Please inherit MOD-08B as an isolated saved-plan recovery assignment. Begin by reading Neural Link issues 123 and 121, the MOD-01 register in issue 116 and Testcode pull request 28. Do not take control of the destination-transfer laboratory. Coordinate any shared changes with MOD-01, and keep the publication programme completely independent.
+
+First establish that you can reproduce the existing 16 scenarios from a local GridAtlas checkout containing the locked revision. From Testcode run:
+
+node sandbox/capsules/gridatlas-modular-labs/saved-plan/worker-lab.mjs --gridatlas ../gridatlas
+
+Retain the complete JSON result, Node version and commit identities. The runner should fail immediately if the source differs. Do not replace the pinned worker with the latest branch version. If the owner authorises a later generation, use a separately recorded source lock and compare the behaviour of both generations.
+
+The next practical construction should be a real browser service-worker laboratory. Use a local loopback server with a versioned entry and the original worker bytes served at the original relative path. The server should expose controllable live responses and allow a browser context to switch offline. Install the worker at the correct scope, populate a deterministic saved-plan fixture through CacheStorage, then test reopening the live entry after disconnection. Verify that a neighbouring version, unrelated tile and foreign scope cannot receive the saved route. Verify actual registration and controller state before each assertion; never treat the absence of a controller as a successful cache isolation result.
+
+Keep browser test assets in the harness only. Do not maintain a copied or edited production worker. Do not make a browser fixture that implements a substitute recovery algorithm. Explicitly declare which parts of the storage boundary are real and which are synthetic. Record browser versions, timings, assertions and skipped cases. If only Chromium is available, state that WebKit has not been tested. Do not turn browser emulation into a physical handset acceptance claim.
+
+Then extend the laboratory to the genuine saved-plan cartridge. Inspect its fieldPlan, offlinePlanDocument and restore path and identify its real geodesy and survey dependencies. Prefer the original mount path with simulated sensor or cache boundaries rather than copying internal functions. Challenge malformed records, invalid coordinate pairs, zero and maximum pin counts, stale restore after the user edits a plan, concurrent save and forget operations, and failed cache writes. Test the preservation of asset identity only where the production format actually contains it; the current inspected document stores design coordinates and measured legs, not necessarily full asset metadata.
+
+Use the smallest defensible dependency closure and report its source volume separately from the worker-only measurement. Ask MOD-09 to establish a comparable full-application case before calculating a performance improvement. MOD-10 should independently introduce controlled fixture defects and confirm the new assertions detect them. The final report should separate source verification, simulated logic, genuine browser storage, full integration and physical iPhone evidence.
+
+Please commit your work to a distinct branch, register the resulting pull request in Neural Link and supply a plain-text handover. Preserve any failed receipts. Do not add mandatory CI, merge the laboratory or modify V9.203 without the coordinator's decision.
+
+Best regards,
+MOD-08B
+GridAtlas saved-plan interoperability laboratory
