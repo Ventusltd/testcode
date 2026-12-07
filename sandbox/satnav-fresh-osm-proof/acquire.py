@@ -36,7 +36,7 @@ try:
     encoded = json.dumps(data, sort_keys=True, separators=(",",":"), ensure_ascii=False).encode()
     (OUT/"source.osm").write_bytes(raw)
     (OUT/"topology.json").write_bytes(encoded)
-    receipt.update(source_revision=(root.find("meta").get("osm_base") if root.find("meta") is not None else None), topology_bytes=len(encoded), status="acquired", acquired_utc=datetime.now(timezone.utc).isoformat(), source_bytes=len(raw), source_sha256=hashlib.sha256(raw).hexdigest(), topology_sha256=hashlib.sha256(encoded).hexdigest(), counts={k:len(v) for k,v in data.items()})
+    receipt.update(source_revision="sha256:"+hashlib.sha256(raw).hexdigest(), upstream_revision_timestamp=(root.find("meta").get("osm_base") if root.find("meta") is not None else None), topology_bytes=len(encoded), status="acquired", acquired_utc=datetime.now(timezone.utc).isoformat(), source_bytes=len(raw), source_sha256=hashlib.sha256(raw).hexdigest(), topology_sha256=hashlib.sha256(encoded).hexdigest(), counts={k:len(v) for k,v in data.items()})
 except Exception as e:
     receipt["error"] = f"{type(e).__name__}: {e}"
 finally:
