@@ -60,7 +60,24 @@ jobs:
       - name: Actual London road acquisition and build
         run: |
           python sandbox/divergent-lite-satnav/ingest.py site/tools/satnav/regional/divergent-road-data
+          node sandbox/divergent-lite-satnav/london-fixture.mjs site /tmp/lite-london-route.json
           find site -type f -print0 | sort -z | xargs -0 sha256sum > mirror-sha256.txt
+      - name: Actual mirrored SatNav browser gate
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.64.0
+          python -m playwright install --with-deps chromium webkit
+          python -m http.server 8873 --bind 127.0.0.1 --directory site > /tmp/lite-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          python sandbox/divergent-lite-satnav/browser.py /tmp/lite-london-route.json
+          sha256sum -c mirror-sha256.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: divergent-browser-evidence
+          path: browser-evidence/
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: divergent-gridatlas-mirror

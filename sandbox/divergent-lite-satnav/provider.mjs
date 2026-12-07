@@ -5,7 +5,7 @@ const base=new URL('./divergent-road-data/',import.meta.url);
 const inside=(p,b)=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&p[0]>=b[0]&&p[0]<=b[2]&&p[1]>=b[1]&&p[1]<=b[3];
 const point=n=>[n.lon,n.lat];
 export function createLiteProvider({maths,fetcher=fetch,manifestURL=new URL('manifest.json',base),subtle=globalThis.crypto.subtle}={}){
- let manifest=null,cache=new Map();
+ let manifest=null,cache=new Map(),retained=null;
  const fail=reason=>({terminal:true,reason});
  const read=async(url,signal)=>{const r=await fetcher(url,{signal,credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'});if(!r.ok)throw Error('road data HTTP '+r.status);return r};
  const sha=async b=>Array.from(new Uint8Array(await subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
@@ -27,9 +27,14 @@ export function createLiteProvider({maths,fetcher=fetch,manifestURL=new URL('man
    const cell=p=>[Math.max(0,Math.min(4,Math.floor((p[0]-b[0])/(b[2]-b[0])*5))),Math.max(0,Math.min(4,Math.floor((p[1]-b[1])/(b[3]-b[1])*5)))];
    const a=cell(origin),z=cell(target),entries=manifest.tiles.filter(e=>e.i>=Math.min(a[0],z[0])-1&&e.i<=Math.max(a[0],z[0])+1&&e.j>=Math.min(a[1],z[1])-1&&e.j<=Math.max(a[1],z[1])+1);
    if(entries.length>16||entries.reduce((s,e)=>s+e.bytes,0)>24*1024*1024)return fail('route window exceeds local budget');
+   const graphKey=entries.map(e=>e.sha256).join(':');
+   let g=retained?.key===graphKey?retained.graph:null;
+   if(!g){
    const merged={nodes:new Map(),ways:new Map(),relations:new Map()};
    for(const e of entries){if(signal?.aborted)return fail('cancelled');const d=await tile(e,signal);for(const k of Object.keys(merged))for(const x of d[k]){const old=merged[k].get(x.id);if(old&&JSON.stringify(old)!==JSON.stringify(x))throw Error('conflicting OSM identity');merged[k].set(x.id,x);}}
-   const g=buildRoutingGraph(Object.fromEntries(Object.entries(merged).map(([k,v])=>[k,[...v.values()]])),'walking');
+   g=buildRoutingGraph(Object.fromEntries(Object.entries(merged).map(([k,v])=>[k,[...v.values()]])),'walking');
+   retained={key:graphKey,graph:g};
+   }
    if(g.issues.length)return fail('unresolved topology');
    function snap(at){const hits=[];for(const id of g.active){const p=point(g.sourceVertices.get(id));if(!inside(p,b))continue;const d=maths.distanceKm(...at,...p)*1000;if(d<=10)hits.push({id,d});}hits.sort((a,b)=>a.d-b.d||a.id.localeCompare(b.id));return hits.length&&(!hits[1]||hits[1].d-hits[0].d>3)?hits[0].id:null;}
    const from=snap(origin),to=snap(target);if(!from||!to||from===to)return fail('ambiguous or identical road snap');
