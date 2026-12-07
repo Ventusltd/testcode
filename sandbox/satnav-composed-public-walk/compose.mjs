@@ -2,6 +2,7 @@
 import {createSnapshotProvider} from './vendor/tools/satnav/regional/vedic-snapshot-provider.mjs';
 import {createRouteFollower} from './vendor/tools/satnav/line/route-follower.mjs';
 import * as maths from './vendor/tools/satnav/vendor/9698781539e549deaa6ecaa4a2b34610c1f9fd29/vendor/grid-distance-maths/src/geodesy.mjs';
+import {createArrival} from './arrival.mjs';
 import {present,caution} from './presentation.mjs';
 export {caution};
 // Legacy geometry diagnostic retained for the inherited bearing regression only.
@@ -35,23 +36,40 @@ const unavailable=reason=>({status:'unavailable',reason,geometry:null,text:'Rout
 export function createPublicWalk({fetcher,subtle,entry}={}){
   const provider=createSnapshotProvider({maths,fetcher,subtle,entry});
   if(!provider)throw Error('provider unavailable');
-  let revision=0,route=null,follower=null,abort=null,turn=null,pending=null,lastFixTime=-Infinity;
-  function stop(){revision++;abort?.abort();abort=null;route=null;follower=null;turn=null;pending=null;lastFixTime=-Infinity;return unavailable('stopped')}
+  let revision=0,route=null,follower=null,abort=null,turn=null,pending=null,lastFixTime=-Infinity,destination=null,startedAt=null,arrived=null;
+  const arrival=createArrival();
+  function beginNavigation(now=Date.now()){
+    if(!route||!Number.isFinite(now))return false;
+    if(startedAt!==null)return true;
+    arrival.reset();startedAt=now;arrived=null;return true;
+  }
+  function stop(){revision++;abort?.abort();abort=null;route=null;follower=null;turn=null;pending=null;lastFixTime=-Infinity;destination=null;startedAt=null;arrived=null;arrival.reset();return unavailable('stopped')}
   async function plan(origin,target){
     stop();const id=revision;abort=new AbortController();
+    const requested=Array.isArray(target)?target.slice():target;
     try{
-      const result=await provider({mode:'walking',objective:'shortest',origin,target,signal:abort.signal,requestId:id,revision:id});
+      const result=await provider({mode:'walking',objective:'shortest',origin,target:requested,signal:abort.signal,requestId:id,revision:id});
       if(id!==revision)return unavailable('superseded');
       if(!result.eligible)return unavailable(result.reason);
-      follower=createRouteFollower(result.geometry,maths);route=result;
+      follower=createRouteFollower(result.geometry,maths);route=result;destination=requested;
       turn=nextJunctionTurn(route,0);
       return {status:'waiting-gps',geometry:route.geometry,source:route.source,graphRevision:route.graphRevision,text:'Waiting for GPS',caution};
     }catch(e){return unavailable(id===revision?String(e):'superseded')}
   }
   function observe(fix,now){
     if(!route||!follower)return unavailable('no route');
+    if(arrived)return {...arrived}; // terminal until explicit stop or replacement
     const state=follower(fix,now);
-    if(state.status!=='ok'||state.offRoute){pending=null;return unavailable(state.offRoute?'off route':state.status);}
+    if(state.status!=='ok'||state.offRoute){pending=null;arrival.reset();return unavailable(state.offRoute?'off route':state.status);}
+    if(startedAt!==null){
+      // Actual selected destination and canonical route progress must both support arrival.
+      const distanceM=Math.max(state.remainingM,maths.distanceKm(fix.longitude,fix.latitude,...destination)*1000);
+      if(fix.timestampMs<startedAt){pending=null;arrival.reset();return unavailable('pre-start fix');}
+      if(arrival.observe({fix,metrics:{distanceM},key:revision,now})){
+        arrived={status:'arrived',geometry:route.geometry,source:route.source,remainingM:state.remainingM,nextInstruction:null,text:'Arrived — verify position and access',caution};
+        return {...arrived};
+      }
+    }
     const candidate=nextJunctionTurn(route,state.segmentIndex,state.progressM,state.accuracyM);
     // A single fix (or repeated timestamp) cannot consume a maneuver.
     if(fix.timestampMs>lastFixTime){
@@ -63,5 +81,5 @@ export function createPublicWalk({fetcher,subtle,entry}={}){
     const view=present({status:'tracking',kind:'route',remainingM:state.remainingM,nextInstruction:turn.label});
     return {status:'tracking',geometry:route.geometry,source:route.source,remainingM:state.remainingM,nextInstruction:turn.label,turnIndex:turn.index,...view};
   }
-  return {plan,observe,stop};
+  return {plan,observe,stop,beginNavigation};
 }
