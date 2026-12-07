@@ -1,0 +1,49 @@
+{
+  "status": "partial assembly; no publication or acceptance",
+  "base": {
+    "pr": 68,
+    "commit": "f903e14bfe9b84e46849132f0a5d863c36629255"
+  },
+  "inherited": [
+    {
+      "pr": 64,
+      "commit": "fd9cb626408b45d8441f69266e22c6c38748afc0",
+      "path": ".github/workflows/satnav-wave20-a14-gps.yml",
+      "blob": "e8badcef317fbaa819932e65da7c568eff078588"
+    },
+    {
+      "pr": 64,
+      "commit": "fd9cb626408b45d8441f69266e22c6c38748afc0",
+      "path": "sandbox/satnav-wave20-a14/gps.test.mjs",
+      "blob": "d5b4d3832b903b01203279ae72a4a09e5c08a6e2"
+    },
+    {
+      "pr": 70,
+      "commit": "1a332ce86bc6a36f1a2b9deea53056d5aad0c123",
+      "path": ".github/workflows/satnav-wave20-a17-browser-gps.yml",
+      "blob": "b21302f7e536096edee0f68c1973e60a0127a30d"
+    },
+    {
+      "pr": 70,
+      "commit": "1a332ce86bc6a36f1a2b9deea53056d5aad0c123",
+      "path": "sandbox/satnav-wave20-a17/browser-gps.mjs",
+      "blob": "7efa809c10fd34b3a603cda43ccc2c6bb466d985"
+    },
+    {
+      "pr": 70,
+      "commit": "1a332ce86bc6a36f1a2b9deea53056d5aad0c123",
+      "path": "sandbox/satnav-wave20-a17/browser-gps.test.mjs",
+      "blob": "001e81fe9347fd35357e6c15197128def16c59f6"
+    }
+  ],
+  "remaining": [
+    "A08 satellite exact head",
+    "A16/A18 one shell selection",
+    "A09 freshness decision: consumer vs acquisition proof semantics",
+    "A07 WebKit screenshot diagnosis",
+    "arrival inheritance",
+    "practical coverage manifest",
+    "full combined mobile browser CI",
+    "independent A20 review"
+  ]
+}
