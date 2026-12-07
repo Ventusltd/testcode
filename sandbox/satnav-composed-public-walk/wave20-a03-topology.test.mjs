@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {buildRoutingGraph,routeCandidate} from './vendor/tools/vedic/snapshot-routing.mjs';
+import {createSnapshotProvider,selectNode} from './vendor/tools/satnav/regional/vedic-snapshot-provider.mjs';
+import * as maths from './vendor/tools/satnav/vendor/9698781539e549deaa6ecaa4a2b34610c1f9fd29/vendor/grid-distance-maths/src/geodesy.mjs';
+import {createHash,webcrypto} from 'node:crypto';
+// Fictional topology controls only. No upstream requests or actual location.
+const n=(id,lon,lat,tags={})=>({id:String(id),lon,lat,tags});
+const w=(id,nodes,tags={})=>({id:String(id),nodes:nodes.map(String),tags:{highway:'footway',...tags}});
+const nodes=[n(1,0,0),n(2,0.001,0),n(3,0.002,0),n(4,0.001,0.001),n(5,0.001,-0.001),n(6,0.001,0)];
+const source=(ways,ns=nodes,relations=[])=>({nodes:ns,ways,relations});
+const graph=(ways,ns=nodes,relations=[])=>buildRoutingGraph(source(ways,ns,relations),'walking');
+const route=(g,a,b,options)=>routeCandidate(g,String(a),String(b),'shortest',options);
+test('shared source node connects actual edge chain',()=>{const g=graph([w(10,[1,2]),w(11,[2,3])]);const r=route(g,1,3);assert.equal(r.status,'candidate');assert.deepEqual(r.edges,['10:1:1','11:1:1']);assert.equal(r.distanceMm,g.edges.filter(e=>r.edges.includes(e.id)).reduce((s,e)=>s+e.mm,0));});
+test('coincident coordinates with distinct node IDs do not connect',()=>{const g=graph([w(10,[1,2,3]),w(11,[4,6,5],{bridge:'yes'})]);assert.equal(route(g,1,4).reason,'no-connection-in-snapshot');});
+test('private, conditional and unsupported directional access excluded',()=>{for(const tags of [{access:'private'},{foot:'no'},{'foot:conditional':'no @ (Mo-Fr)'},{'foot:forward':'no'}]){const g=graph([w(10,[1,2],tags),w(11,[2,3])]);assert.equal(route(g,1,3).status,'unavailable',JSON.stringify(tags));}});
+test('explicit foot permission overrides general private access',()=>{const g=graph([w(10,[1,2],{access:'private',foot:'yes'}),w(11,[2,3])]);assert.equal(route(g,1,3).status,'candidate');});
+test('walking ignores motor oneway but honors oneway:foot',()=>{let g=graph([w(10,[1,2],{oneway:'yes'})]);assert.equal(route(g,2,1).status,'candidate');g=graph([w(10,[1,2],{'oneway:foot':'yes'})]);assert.equal(route(g,1,2).status,'candidate');assert.equal(route(g,2,1).reason,'no-connection-in-snapshot');});
+test('node barrier quarantines incident edges',()=>{const ns=nodes.map(x=>x.id==='2'?{...x,tags:{barrier:'gate'}}:x);const g=graph([w(10,[1,2]),w(11,[2,3])],ns);assert.equal(g.quarantined.size,4);assert.equal(route(g,1,3).status,'unavailable');});
+test('missing reference invalidates graph rather than silently routing',()=>{const g=graph([w(10,[1,2]),w(11,[2,99]),w(12,[2,3])]);assert.ok(g.issues.length);assert.equal(route(g,1,3).reason,'unresolved-topology');});
+test('bounded search returns explicit failure',()=>{const g=graph([w(10,[1,2]),w(11,[2,3])]);assert.equal(route(g,1,3,{maxStates:1}).reason,'state-budget');});
+test('ambiguous coincident snap is rejected',()=>{const g=graph([w(10,[1,2,3]),w(11,[4,6,5])]);assert.equal(selectNode(g,[0.001,0],maths,[-1,-1,1,1]),null);});
+test('foot-specific turn restriction blocks shortest direct chain',()=>{const relation={id:'30',tags:{type:'restriction','restriction:foot':'no_right_turn'},members:[{type:'way',ref:'10',role:'from'},{type:'node',ref:'2',role:'via'},{type:'way',ref:'11',role:'to'}]};const g=graph([w(10,[1,2],{'oneway:foot':'yes'}),w(11,[2,4],{'oneway:foot':'yes'})],nodes,[relation]);assert.deepEqual(g.issues,[]);assert.equal(route(g,1,4).reason,'no-connection-in-snapshot');});
+test('provider rejects route leaving trusted bbox even when endpoints inside',async()=>{const ns=[n(1,0,0),n(2,0.001,0.002),n(3,0.002,0)];const raw=JSON.stringify(source([w(10,[1,2,3])],ns));const bytes=new TextEncoder().encode(raw);const entry={url:'https://example.invalid/topology.json',bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex'),bbox:[-0.001,-0.001,0.003,0.001],attribution:'OpenStreetMap contributors'};const provider=createSnapshotProvider({maths,entry,subtle:webcrypto.subtle,fetcher:async()=>new Response(bytes)});const r=await provider({mode:'walking',objective:'shortest',origin:[0,0],target:[0.002,0]});assert.equal(r.reason,'route-exits-pilot');});
