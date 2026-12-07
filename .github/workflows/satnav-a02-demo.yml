@@ -1,0 +1,40 @@
+name: SatNav A02 isolated fictional demonstration
+on:
+  pull_request:
+    paths:
+      - 'sandbox/satnav-a02-demo/**'
+      - '.github/workflows/satnav-a02-demo.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: node sandbox/satnav-a02-demo/demo.test.mjs
+  browser:
+    needs: offline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: npm install --no-save --package-lock=false playwright@1.64.0
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: node sandbox/satnav-a02-demo/browser.mjs
+        env:
+          BROWSER_ENGINE: ${{ matrix.engine }}
