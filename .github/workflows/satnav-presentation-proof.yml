@@ -1,0 +1,31 @@
+name: SatNav synthetic presentation proof
+on:
+  pull_request:
+    paths:
+      - 'examples/satnav-presentation-proof/**'
+      - '.github/workflows/satnav-presentation-proof.yml'
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Offline proof first
+        run: node --test examples/satnav-presentation-proof/present.test.mjs
+      - name: Install browser
+        run: |
+          npm install --no-save --package-lock=false playwright@1.64.0
+          npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Run mobile schematic proof
+        run: node examples/satnav-presentation-proof/browser.mjs ${{ matrix.engine }}

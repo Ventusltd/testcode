@@ -1,0 +1,3 @@
+# SatNav synthetic presentation proof
+
+Independent Testcode capsule. Only prevalidated fictional instruction records, not routing, a map service, real coordinates, GPS, access determination or production code. The schematic is illustrative. The existing GridAtlas formatter remains the owning engine: https://github.com/Ventusltd/gridatlas/blob/7362015e76de82c77459b7f569b99d2bc896578d/tools/satnav/priority1/p1-08/instructions.mjs . No copy or replacement of that engine. This proof checks UI progression, remaining distance and unavailable/invalid input; it does not establish provider integration. Offline: node --test examples/satnav-presentation-proof/present.test.mjs. Hosted matrix then executes Chromium and WebKit. No publication or automatic merge.
