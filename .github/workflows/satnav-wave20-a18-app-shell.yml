@@ -1,0 +1,20 @@
+name: W20 A18 application shell
+on:
+  pull_request:
+    paths:
+      - 'sandbox/satnav-wave20-a18/**'
+      - 'sandbox/satnav-composed-public-walk/**'
+      - '.github/workflows/satnav-wave20-a18-app-shell.yml'
+  push:
+    branches: ['engineering/satnav-wave20-a18-app-shell']
+permissions:
+  contents: read
+jobs:
+  shell:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test sandbox/satnav-wave20-a18/app.test.mjs
