@@ -16,8 +16,8 @@ export function nextTurn(coords,index){
   return {label:'Continue straight',index:coords.length-1};
 }
 const unavailable=reason=>({status:'unavailable',reason,geometry:null,text:'Route unavailable',caution});
-export function createPublicWalk({fetcher,subtle}={}){
-  const provider=createSnapshotProvider({maths,fetcher,subtle});
+export function createPublicWalk({fetcher,subtle,entry}={}){
+  const provider=createSnapshotProvider({maths,fetcher,subtle,entry});
   if(!provider)throw Error('provider unavailable');
   let revision=0,route=null,follower=null,abort=null;
   function stop(){revision++;abort?.abort();abort=null;route=null;follower=null;return unavailable('stopped')}

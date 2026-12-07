@@ -1,0 +1,45 @@
+name: SatNav bounded public road acquisition
+on:
+  pull_request:
+    paths:
+      - 'sandbox/satnav-composed-public-walk/**'
+      - '.github/workflows/satnav-fresh-road.yml'
+permissions:
+  contents: read
+jobs:
+  historical-control:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: |
+          curl --fail --silent --show-error --max-time 60 --max-filesize 371462 -o "$RUNNER_TEMP/topology.json" 'https://raw.githubusercontent.com/Ventusltd/neural-link-between-agents/62b7eac15510397c2f1e4f79da3981fe82de68a9/SESSIONS/2026-12-02-SATNAV-ORIENT-20/FIXTURES/vedic-e02-osm-oxford/contents/topology.json'
+          echo "50372236298639e6f1d35c9059c755716614b5ddcfa4bd177837514e689ed7d6  $RUNNER_TEMP/topology.json" | sha256sum -c -
+          SNAPSHOT_FILE="$RUNNER_TEMP/topology.json" node --test sandbox/satnav-composed-public-walk/fresh-road/fresh.test.mjs
+  fresh-public-pilot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: One bounded upstream OSM request (no GPS, no retry)
+        run: python3 sandbox/satnav-composed-public-walk/fresh-road/acquire.py "$RUNNER_TEMP/fresh"
+      - name: Verified fresh route replay
+        run: |
+          SNAPSHOT_FILE="$RUNNER_TEMP/fresh/topology.json" RECEIPT_FILE="$RUNNER_TEMP/fresh/receipt.json" RAW_OSM_FILE="$RUNNER_TEMP/fresh/source.osm" node --test sandbox/satnav-composed-public-walk/fresh-road/fresh.test.mjs
+      - name: Preserve acquisition receipt and source
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bounded-osm-acquisition
+          path: ${{ runner.temp }}/fresh/
+          if-no-files-found: warn
