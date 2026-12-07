@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Explicit, bounded OSM pilot only. No GPS data leaves the browser.
 import {buildRoutingGraph,routeCandidate} from '../../vedic/snapshot-routing.mjs';
+import {junctionInstructions} from './junction-instructions.mjs';
 import {readVerifiedShard} from '../../vedic/regional-io.mjs';
 export const snapshot=Object.freeze({
  url:'https://raw.githubusercontent.com/Ventusltd/neural-link-between-agents/62b7eac15510397c2f1e4f79da3981fe82de68a9/SESSIONS/2026-12-02-SATNAV-ORIENT-20/FIXTURES/vedic-e02-osm-oxford/contents/topology.json',
@@ -50,6 +51,8 @@ export function createSnapshotProvider({maths,fetcher=globalThis.fetch,subtle=gl
   let at=from.id,last=null;const coordinates=[from.p];
   for(const id of result.edges){const e=byId.get(id);if(!e||e.from!==at||(last!==null&&!graph.turnAllowed(last,id)))return fail('invalid-route-chain');at=e.to;last=id;const p=point(graph.sourceVertices.get(at));if(!inside(p,manifest.bbox))return fail('route-exits-pilot');coordinates.push(p);}
   if(at!==to.id||signal?.aborted)return fail('stale-or-invalid-endpoint');
-  return {eligible:true,graphRevision:manifest.sha256,requestId,revision,mode,objective,geometry:{type:'LineString',coordinates},distanceMm:result.distanceMm,estimatedMs:result.estimatedMs,accessVerified:false,objectiveVerified:false,liveTraffic:false,source:manifest.attribution};
+  const instructions=junctionInstructions(graph,result.edges,maths);
+  if(instructions.status!=='candidate')return fail('junction-instructions-unavailable:'+instructions.reason);
+  return {eligible:true,maneuvers:instructions.maneuvers,graphRevision:manifest.sha256,requestId,revision,mode,objective,geometry:{type:'LineString',coordinates},distanceMm:result.distanceMm,estimatedMs:result.estimatedMs,accessVerified:false,objectiveVerified:false,liveTraffic:false,source:manifest.attribution};
  };
 }
