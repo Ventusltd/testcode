@@ -1,0 +1,8 @@
+# Isolated public walking composition
+This is an independent Testcode integration experiment, not a field-ready app. The original bounded Oxford snapshot is deliberately reused first. It is not general UK coverage or a route to any infrastructure location. No actual user GPS is collected or uploaded.
+
+Source modules vendored unchanged from GridAtlas 1bccceba6ea9f17c746bcaea863063b79352fd9f (relative paths preserved under vendor/), including canonical geodesy licence and notice. Presentation is unchanged from Testcode 98f1a95e13e9199fea3ccdc2dbfb2849b2369e48. New composition and map adapter are the candidate contributions. Historical OpenStreetMap data: OpenStreetMap contributors, ODbL 1.0 https://www.openstreetmap.org/copyright ; exact byte/digest receipt in original provider. CI retrieves immutable historical archive only, not a new live acquisition. No GPS is used in a network request.
+
+The composed Node test exercises actual mapped snapshot route computation, injected GPS fixes, presentation, corrupt data, stale and inaccurate fixes, and a map lifecycle double. The map adapter targets the existing single MapLibre instance and restores route source/layer after style reload. It is not yet wired into actual GridAtlas styles; the lifecycle double is not a real browser or satellite test. No preview publication or merge until independently reviewed composition, actual browser tests, and applicable release gates. The bounded Oxford coverage is not suitable for a field trial elsewhere. Existing provider uses conservative endpoint admission; no invented connectors.
+
+CI is the execution authority for this initial commit. No local execution claim.
