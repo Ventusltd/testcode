@@ -18,28 +18,32 @@ export function nextTurn(coords,index){
   }
   return {label:'Continue straight',index:coords.length-1};
 }
-export function nextJunctionTurn(route,index){
+// The maneuver distances are canonical geodesy metadata, not a second remaining-distance calculation.
+export function nextJunctionTurn(route,index,progressM=0,accuracyM=0){
   const count=route?.geometry?.coordinates?.length;
-  if(!Number.isSafeInteger(count)||count<2||!Number.isSafeInteger(index)||index<0||index>=count-1||!Array.isArray(route.maneuvers))return {label:null,index:null};
+  if(!Number.isSafeInteger(count)||count<2||!Number.isSafeInteger(index)||index<0||index>=count-1||!Array.isArray(route.maneuvers)||!Number.isFinite(progressM)||progressM<0||!Number.isFinite(accuracyM)||accuracyM<0)return {label:null,index:null};
+  let previousIndex=0,previousMm=0;
   for(const m of route.maneuvers){
-    if(!Number.isSafeInteger(m.index)||m.index<1||m.index>=count-1||!['Turn left','Turn right'].includes(m.instruction))return {label:null,index:null};
+    if(!Number.isSafeInteger(m.index)||m.index<=previousIndex||m.index>=count-1||!['Turn left','Turn right'].includes(m.instruction)||!Number.isSafeInteger(m.distanceFromStartMm)||m.distanceFromStartMm<=previousMm)return {label:null,index:null};
+    previousIndex=m.index;previousMm=m.distanceFromStartMm;
   }
-  const next=route.maneuvers.find(m=>m.index>index);
-  return next?{label:next.instruction,index:next.index}:{label:'Continue straight',index:count-1};
+  // Keep the current instruction through a junction until projected progress
+  // is beyond the turn by the reported accuracy (minimum five metres).
+  const next=route.maneuvers.find(m=>m.index>index||progressM<=m.distanceFromStartMm/1000+Math.max(5,accuracyM)+1);
+  return next?{label:next.instruction,index:next.index}:{label:'Follow route',index:count-1};
 }
 const unavailable=reason=>({status:'unavailable',reason,geometry:null,text:'Route unavailable',caution});
 export function createPublicWalk({fetcher,subtle,entry}={}){
   const provider=createSnapshotProvider({maths,fetcher,subtle,entry});
   if(!provider)throw Error('provider unavailable');
-  let revision=0,route=null,follower=null,abort=null,destination=null,startedAt=null,arrived=null;
+  let revision=0,route=null,follower=null,abort=null,turn=null,pending=null,lastFixTime=-Infinity,destination=null,startedAt=null,arrived=null;
   const arrival=createArrival();
-  // Explicit start separates planning/preview from active navigation. No second GPS watch.
   function beginNavigation(now=Date.now()){
     if(!route||!Number.isFinite(now))return false;
     if(startedAt!==null)return true;
     arrival.reset();startedAt=now;arrived=null;return true;
   }
-  function stop(){revision++;abort?.abort();abort=null;route=null;follower=null;destination=null;startedAt=null;arrived=null;arrival.reset();return unavailable('stopped')}
+  function stop(){revision++;abort?.abort();abort=null;route=null;follower=null;turn=null;pending=null;lastFixTime=-Infinity;destination=null;startedAt=null;arrived=null;arrival.reset();return unavailable('stopped')}
   async function plan(origin,target){
     stop();const id=revision;abort=new AbortController();
     const requested=Array.isArray(target)?target.slice():target;
@@ -48,6 +52,7 @@ export function createPublicWalk({fetcher,subtle,entry}={}){
       if(id!==revision)return unavailable('superseded');
       if(!result.eligible)return unavailable(result.reason);
       follower=createRouteFollower(result.geometry,maths);route=result;destination=requested;
+      turn=nextJunctionTurn(route,0);
       return {status:'waiting-gps',geometry:route.geometry,source:route.source,graphRevision:route.graphRevision,text:'Waiting for GPS',caution};
     }catch(e){return unavailable(id===revision?String(e):'superseded')}
   }
@@ -55,18 +60,24 @@ export function createPublicWalk({fetcher,subtle,entry}={}){
     if(!route||!follower)return unavailable('no route');
     if(arrived)return {...arrived}; // terminal until explicit stop or replacement
     const state=follower(fix,now);
-    if(state.status!=='ok'||state.offRoute){arrival.reset();return unavailable(state.offRoute?'off route':state.status);}
+    if(state.status!=='ok'||state.offRoute){pending=null;arrival.reset();return unavailable(state.offRoute?'off route':state.status);}
     if(startedAt!==null){
-      // Both actual selected destination proximity and route progress must support arrival.
-      // Distance to destination is an arrival gate only, never the remaining-distance display.
+      // Actual selected destination and canonical route progress must both support arrival.
       const distanceM=Math.max(state.remainingM,maths.distanceKm(fix.longitude,fix.latitude,...destination)*1000);
-      if(fix.timestampMs<startedAt){arrival.reset();return unavailable('pre-start fix');}
+      if(fix.timestampMs<startedAt){pending=null;arrival.reset();return unavailable('pre-start fix');}
       if(arrival.observe({fix,metrics:{distanceM},key:revision,now})){
         arrived={status:'arrived',geometry:route.geometry,source:route.source,remainingM:state.remainingM,nextInstruction:null,text:'Arrived — verify position and access',caution};
         return {...arrived};
       }
     }
-    const turn=nextJunctionTurn(route,state.segmentIndex);
+    const candidate=nextJunctionTurn(route,state.segmentIndex,state.progressM,state.accuracyM);
+    // A single fix (or repeated timestamp) cannot consume a maneuver.
+    if(fix.timestampMs>lastFixTime){
+      lastFixTime=fix.timestampMs;
+      if(candidate.index===turn.index&&candidate.label===turn.label)pending=null;
+      else if(pending?.index===candidate.index&&pending?.label===candidate.label){turn=candidate;pending=null;}
+      else pending=candidate;
+    }
     const view=present({status:'tracking',kind:'route',remainingM:state.remainingM,nextInstruction:turn.label});
     return {status:'tracking',geometry:route.geometry,source:route.source,remainingM:state.remainingM,nextInstruction:turn.label,turnIndex:turn.index,...view};
   }
