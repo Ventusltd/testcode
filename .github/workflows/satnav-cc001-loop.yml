@@ -1,0 +1,29 @@
+name: SatNav CC001 assembled candidate
+on:
+  pull_request:
+  push:
+    branches: [engineering/satnav-cc001-loop-01]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Inherited native and shell regressions
+        run: node --test sandbox/satnav-wave20-a14/gps.test.mjs sandbox/satnav-wave20-a17/browser-gps.test.mjs sandbox/satnav-wave20-a15/junction.test.mjs sandbox/satnav-composed-public-walk/arrival.test.mjs sandbox/satnav-wave20-a19/inherited-gps-junction.test.mjs sandbox/satnav-wave20-a18/app.test.mjs sandbox/satnav-wave20-a08/satellite-style.test.mjs sandbox/satnav-composed-public-walk/fresh-road/map-lifecycle.test.mjs
+      - name: Assemble pinned browser dependencies and verified Oxford snapshot
+        run: |
+          npm install --prefix "$RUNNER_TEMP/satnav-deps" --no-save --package-lock=false --ignore-scripts maplibre-gl@3.6.2
+          curl --fail --silent --show-error --max-time 60 --max-filesize 371462 -o "$RUNNER_TEMP/topology.json" 'https://raw.githubusercontent.com/Ventusltd/neural-link-between-agents/62b7eac15510397c2f1e4f79da3981fe82de68a9/SESSIONS/2026-12-02-SATNAV-ORIENT-20/FIXTURES/vedic-e02-osm-oxford/contents/topology.json'
+          python3 sandbox/satnav-cc001-app/build.py "$RUNNER_TEMP/satnav-build" "$RUNNER_TEMP/topology.json" "$RUNNER_TEMP/satnav-deps/node_modules/maplibre-gl/dist"
+          cd "$RUNNER_TEMP/satnav-build"
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: satnav-cc001-candidate
+          path: ${{ runner.temp }}/satnav-build
+          if-no-files-found: error

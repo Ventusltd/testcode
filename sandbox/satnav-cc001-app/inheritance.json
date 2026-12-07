@@ -1,0 +1,54 @@
+{
+  "base": "973ae87adbab348e70325ab35a51e7ff605a59f6",
+  "parents": [
+    "a016c28c81fba2df47527f16c154f584d23da98b",
+    "d6ce05196ab499f63eb017ed96815341f8a4d913",
+    "10f62667e23342f94647b03574d9e8f53d60a305"
+  ],
+  "blobs": {
+    ".github/workflows/satnav-wave20-a18-app-shell.yml": {
+      "commit": "a016c28c81fba2df47527f16c154f584d23da98b",
+      "sha": "680fffa7ee05272051fe9775ce11844c7fa5b380"
+    },
+    "sandbox/satnav-wave20-a18/README.md": {
+      "commit": "a016c28c81fba2df47527f16c154f584d23da98b",
+      "sha": "2a8bd3a5fd19c86ffe96bd132722532b304cd6a6"
+    },
+    "sandbox/satnav-wave20-a18/app.mjs": {
+      "commit": "a016c28c81fba2df47527f16c154f584d23da98b",
+      "sha": "f52924b992ca465dd74b6f3d5f4ca39e1ea9a7cb"
+    },
+    "sandbox/satnav-wave20-a18/app.test.mjs": {
+      "commit": "a016c28c81fba2df47527f16c154f584d23da98b",
+      "sha": "1231670f94bd871f1b0227ab70b520e9fd05f051"
+    },
+    "sandbox/satnav-wave20-a18/shell.css": {
+      "commit": "a016c28c81fba2df47527f16c154f584d23da98b",
+      "sha": "0ccef2093d9baf40de1c88031304ce3da029b512"
+    },
+    ".github/workflows/satnav-wave20-a08.yml": {
+      "commit": "d6ce05196ab499f63eb017ed96815341f8a4d913",
+      "sha": "7a3538915a78864132ec6ffab04bd37f67967d1a"
+    },
+    "sandbox/satnav-wave20-a08/README.md": {
+      "commit": "d6ce05196ab499f63eb017ed96815341f8a4d913",
+      "sha": "ddccb12e4bb2fcc387e01b8dcf861960695f1cfd"
+    },
+    "sandbox/satnav-wave20-a08/satellite-style.mjs": {
+      "commit": "d6ce05196ab499f63eb017ed96815341f8a4d913",
+      "sha": "ae0c6810f1596b8f2939fba229a4b6214b44e814"
+    },
+    "sandbox/satnav-wave20-a08/satellite-style.test.mjs": {
+      "commit": "d6ce05196ab499f63eb017ed96815341f8a4d913",
+      "sha": "18b82f39b8215a6bc78de469a30fe80b9ddcb5cf"
+    },
+    "sandbox/satnav-wave20-a19/arrival-handoff.json": {
+      "commit": "10f62667e23342f94647b03574d9e8f53d60a305",
+      "sha": "ea4dda9401ea0d6f0618fc9882cbf285760f2b53"
+    },
+    "sandbox/satnav-wave20-a19/inherited-gps-junction.test.mjs": {
+      "commit": "10f62667e23342f94647b03574d9e8f53d60a305",
+      "sha": "68a1b95bb950d663b8da3c550a247c71bf55066f"
+    }
+  }
+}
