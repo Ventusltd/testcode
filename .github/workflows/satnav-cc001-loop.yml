@@ -1,0 +1,114 @@
+name: SatNav CC001 assembled candidate
+on:
+  pull_request:
+  push:
+    branches: [engineering/satnav-cc001-loop-01]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Inherited native and shell regressions
+        run: node --test sandbox/satnav-cc001-app/route-camera.test.mjs sandbox/satnav-wave20-a14/gps.test.mjs sandbox/satnav-wave20-a17/browser-gps.test.mjs sandbox/satnav-wave20-a15/junction.test.mjs sandbox/satnav-composed-public-walk/arrival.test.mjs sandbox/satnav-wave20-a19/inherited-gps-junction.test.mjs sandbox/satnav-wave20-a18/app.test.mjs sandbox/satnav-wave20-a08/satellite-style.test.mjs sandbox/satnav-composed-public-walk/fresh-road/map-lifecycle.test.mjs
+      - name: Assemble pinned browser dependencies and verified Oxford snapshot
+        run: |
+          npm install --prefix "$RUNNER_TEMP/satnav-deps" --no-save --package-lock=false --ignore-scripts maplibre-gl@3.6.2
+          curl --fail --silent --show-error --max-time 60 --max-filesize 371462 -o "$RUNNER_TEMP/topology.json" 'https://raw.githubusercontent.com/Ventusltd/neural-link-between-agents/62b7eac15510397c2f1e4f79da3981fe82de68a9/SESSIONS/2026-12-02-SATNAV-ORIENT-20/FIXTURES/vedic-e02-osm-oxford/contents/topology.json'
+          python3 sandbox/satnav-cc001-app/build.py "$RUNNER_TEMP/satnav-build" "$RUNNER_TEMP/topology.json" "$RUNNER_TEMP/satnav-deps/node_modules/maplibre-gl/dist"
+          cd "$RUNNER_TEMP/satnav-build"
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: satnav-cc001-candidate
+          path: ${{ runner.temp }}/satnav-build
+          if-no-files-found: error
+  browser:
+    needs: build
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned browser runner and engine
+        run: |
+          python -m pip install playwright==1.57.0
+          python -m playwright install --with-deps ${{ matrix.engine }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: satnav-cc001-candidate
+          path: ${{ runner.temp }}/current
+      - uses: actions/download-artifact@v4
+        with:
+          name: satnav-cc001-candidate
+          run-id: 47893564139
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/turn01
+      - name: Verify both immutable manifests
+        run: |
+          (cd "$RUNNER_TEMP/current" && sha256sum -c SHA256SUMS)
+          (cd "$RUNNER_TEMP/turn01" && sha256sum -c SHA256SUMS)
+      - name: Browser test exact Turn 01 artifact
+        run: xvfb-run -a python sandbox/satnav-cc001-app/browser_e2e.py "$RUNNER_TEMP/turn01" ${{ matrix.engine }} c4497dd495d774a0becbec474b53794818a1b8a6 "$RUNNER_TEMP/evidence/turn01"
+      - name: Browser test current immutable artifact
+        if: ${{ !cancelled() }}
+        run: xvfb-run -a python sandbox/satnav-cc001-app/browser_e2e.py "$RUNNER_TEMP/current" ${{ matrix.engine }} "$GITHUB_SHA" "$RUNNER_TEMP/evidence/current" portrait
+      - name: Browser test current immutable artifact in landscape
+        if: ${{ !cancelled() }}
+        run: xvfb-run -a python sandbox/satnav-cc001-app/browser_e2e.py "$RUNNER_TEMP/current" ${{ matrix.engine }} "$GITHUB_SHA" "$RUNNER_TEMP/evidence/landscape" landscape
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: satnav-browser-evidence-${{ matrix.engine }}
+          path: ${{ runner.temp }}/evidence
+          if-no-files-found: warn
+
+  prepare-publication:
+    # Only the exact branch-push artifact, after both browser matrix jobs pass.
+    # Stage a separate additive publication branch; NEVER push main from CI.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/engineering/satnav-cc001-loop-01'
+    needs: [build, browser]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          name: satnav-cc001-candidate
+          path: ${{ runner.temp }}/tested
+      - name: Prepare isolated versioned Pages directory without changing main
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${#GITHUB_SHA}" -eq 40
+          cd "$RUNNER_TEMP/tested"
+          sha256sum -c SHA256SUMS
+          python3 -c 'import json,os; assert json.load(open("satnav-cc001-app/build.json"))["sourceCommit"]==os.environ["GITHUB_SHA"]'
+          cd "$GITHUB_WORKSPACE"
+          path="experiments/satnav-cc001/$GITHUB_SHA"
+          test ! -e "$path"
+          mkdir -p "$path"
+          cp -a "$RUNNER_TEMP/tested/." "$path/"
+          (cd "$path" && sha256sum -c SHA256SUMS)
+          git add -- "$path"
+          git diff --cached --name-only | python3 -c 'import sys; p=sys.argv[1]+"/"; files=sys.stdin.read().splitlines(); assert files and all(x.startswith(p) for x in files)' "$path"
+          git -c user.name='CC001 publication staging' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Stage verified SatNav experiment $GITHUB_SHA"
+          git push origin "HEAD:refs/heads/engineering/satnav-cc001-publication-$GITHUB_SHA"
+          echo "Publication candidate: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Expected path after authorised additive publication: $path/satnav-cc001-app/index.html" >> "$GITHUB_STEP_SUMMARY"

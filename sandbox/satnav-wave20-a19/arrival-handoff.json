@@ -1,0 +1,33 @@
+{
+  "status": "candidate only; CI pending; no publication or acceptance",
+  "assemblyParent": "660dee4b1721daa056a54e75a2e0a87f7d77edad",
+  "arrivalParent": "eec4188b8c35fe139f8df8cbcd5d339be9d6ed2e",
+  "commonAncestor": "761424e93ebf7ca88bfcefbf0268c2f0e98448bf",
+  "inherited": [
+    {
+      "path": ".github/workflows/satnav-wave20-arrival.yml",
+      "blob": "ddb94249de63e0b6119d40b054bd2c81b23e0909",
+      "commit": "eec4188b8c35fe139f8df8cbcd5d339be9d6ed2e"
+    },
+    {
+      "path": "sandbox/satnav-composed-public-walk/arrival.mjs",
+      "blob": "026259f598e55cc67e5b09e4587720fde312b617",
+      "commit": "eec4188b8c35fe139f8df8cbcd5d339be9d6ed2e"
+    },
+    {
+      "path": "sandbox/satnav-composed-public-walk/arrival.test.mjs",
+      "blob": "41463e649f981f39a4aac12000717cc79cec9da9",
+      "commit": "eec4188b8c35fe139f8df8cbcd5d339be9d6ed2e"
+    },
+    {
+      "path": "sandbox/satnav-composed-public-walk/compose.mjs",
+      "blob": "0d48d4edbdd38fe1bd4f0c47446291318dcb1326",
+      "commit": "eec4188b8c35fe139f8df8cbcd5d339be9d6ed2e"
+    }
+  ],
+  "modified": [
+    "sandbox/satnav-wave20-a19/inherited-gps-junction.test.mjs",
+    ".github/workflows/satnav-wave20-a19-assembly.yml"
+  ],
+  "scope": "Exact PR75 inheritance plus native GPS/arrival bridge test; no new algorithm or production changes"
+}

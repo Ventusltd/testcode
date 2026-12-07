@@ -1,0 +1,18 @@
+name: W20 A08 satellite style contract
+on:
+  push:
+    branches: ['engineering/satnav-wave20-a08-satellite']
+    paths: ['sandbox/satnav-wave20-a08/**', '.github/workflows/satnav-wave20-a08.yml']
+  pull_request:
+    paths: ['sandbox/satnav-wave20-a08/**', '.github/workflows/satnav-wave20-a08.yml']
+permissions:
+  contents: read
+jobs:
+  offline-style:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test sandbox/satnav-wave20-a08/satellite-style.test.mjs
