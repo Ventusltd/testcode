@@ -3,7 +3,7 @@
 // No personal GPS, no live satellite claims, no production deployment.
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
-import {readFile,mkdir} from 'node:fs/promises';
+import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import {PNG} from 'pngjs';
 import {countRoutePixels} from './pixels.mjs';
 import {createRequire} from 'node:module';
@@ -103,6 +103,56 @@ try{
     const bytes=await page.screenshot({path:resolve(out,name+'.png'),animations:'disabled'});
     const pixels=countRoutePixels(PNG.sync.read(bytes));
     console.log('PIXEL_EVIDENCE',name,viewport,pixels);
+    if((visible&&pixels<10)||(!visible&&pixels!==0)){
+     // Keep original acceptance result; additional screenshots diagnose the failure only.
+     const histogram=png=>{
+      const counts=new Map();
+      for(let i=0;i<png.data.length;i+=4){
+       const key=Array.from(png.data.subarray(i,i+4)).join(',');
+       counts.set(key,(counts.get(key)||0)+1);
+      }
+      return [...counts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,20);
+     };
+     const inspect=()=>page.evaluate(()=>{
+      const {map,planned,errors}=window.proof;
+      const id='p1-public-walk-route-line', source='p1-public-walk-route';
+      const canvas=map.getCanvas(), rect=canvas.getBoundingClientRect(), status=document.querySelector('#status').getBoundingClientRect();
+      const gl=map.painter?.context?.gl;
+      const coords=planned.geometry.coordinates.map(c=>{
+       const p=map.project(c);
+       return {coordinate:c,x:p.x,y:p.y,inCanvas:p.x>=0&&p.y>=0&&p.x<rect.width&&p.y<rect.height,
+        hit:map.getLayer(id)?map.queryRenderedFeatures(p,{layers:[id]}).length:0,
+        occludedByStatus:p.x+rect.left>=status.left&&p.x+rect.left<=status.right&&p.y+rect.top>=status.top&&p.y+rect.top<=status.bottom};
+      });
+      const style=getComputedStyle(canvas);
+      return {devicePixelRatio,innerWidth,innerHeight,canvas:{width:canvas.width,height:canvas.height,rect:rect.toJSON(),
+       display:style.display,visibility:style.visibility,opacity:style.opacity},status:status.toJSON(),
+       bounds:map.getBounds().toArray(),zoom:map.getZoom(),bearing:map.getBearing(),pitch:map.getPitch(),
+       styleLoaded:map.isStyleLoaded(),sourceLoaded:map.getSource(source)?map.isSourceLoaded(source):false,
+       moving:map.isMoving(),layer:map.getLayer(id)?{visibility:map.getLayoutProperty(id,'visibility')??'visible',
+       color:map.getPaintProperty(id,'line-color'),width:map.getPaintProperty(id,'line-width')}:null,
+       layerOrder:map.getStyle().layers.map(l=>l.id),coords,errors,
+       webgl:gl?{lost:gl.isContextLost(),drawingBufferWidth:gl.drawingBufferWidth,drawingBufferHeight:gl.drawingBufferHeight,
+        attributes:gl.getContextAttributes()}:null};
+     });
+     const diagnostics={initial:{pixels,colors:histogram(PNG.sync.read(bytes)),map:await inspect()}};
+     try{
+      // Test a new completed MapLibre frame and two browser presentation opportunities.
+      diagnostics.frames=await page.evaluate(()=>new Promise(resolve=>{
+       const map=window.proof.map,start=performance.now();let done=false,frames=0;
+       const finish=reason=>{if(done)return;done=true;clearTimeout(timer);map.off('render',onRender);resolve({reason,frames,elapsedMs:performance.now()-start})};
+       const onRender=()=>{frames++;if(frames===1)requestAnimationFrame(()=>requestAnimationFrame(()=>finish('render-plus-two-raf')))};
+       const timer=setTimeout(()=>finish('timeout'),5000);
+       map.on('render',onRender);map.triggerRepaint();
+      }));
+      const repainted=await page.screenshot({path:resolve(out,name+'-repaint.png'),animations:'disabled'});
+      diagnostics.repaint={pixels:countRoutePixels(PNG.sync.read(repainted)),colors:histogram(PNG.sync.read(repainted)),map:await inspect()};
+      const canvasBytes=await page.locator('canvas.maplibregl-canvas').screenshot({path:resolve(out,name+'-canvas.png'),animations:'disabled',timeout:5000});
+      diagnostics.canvasCapture={pixels:countRoutePixels(PNG.sync.read(canvasBytes)),colors:histogram(PNG.sync.read(canvasBytes))};
+     }catch(e){diagnostics.error=String(e)}
+     console.log('A07_PRESENTATION_DIAGNOSTICS',JSON.stringify(diagnostics));
+     await writeFile(resolve(out,name+'-diagnostics.json'),JSON.stringify(diagnostics,null,2));
+    }
     if(visible)assert.ok(pixels>=10,'expected visible cyan route pixels');
     else assert.equal(pixels,0,'cleared route must not leave cyan pixels');
    };
