@@ -6,6 +6,12 @@ import {createPublicWalk} from '../compose.mjs';
 import {snapshot,selectNode} from '../vendor/tools/satnav/regional/vedic-snapshot-provider.mjs';
 import {buildRoutingGraph,routeCandidate} from '../vendor/tools/vedic/snapshot-routing.mjs';
 import * as maths from '../vendor/tools/satnav/vendor/9698781539e549deaa6ecaa4a2b34610c1f9fd29/vendor/grid-distance-maths/src/geodesy.mjs';
+function receiptFreshness(acquiredUtc, verifiedMs) {
+ const acquiredMs=Date.parse(acquiredUtc);
+ const ageMs=verifiedMs-acquiredMs;
+ return {acquiredUtc,verifiedUtc:new Date(verifiedMs).toISOString(),ageMs,
+  fresh:Number.isFinite(acquiredMs)&&ageMs>=0&&ageMs<3600000};
+}
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const raw=readFileSync(process.env.SNAPSHOT_FILE);
 const bbox=process.env.RECEIPT_FILE?JSON.parse(readFileSync(process.env.RECEIPT_FILE)).bbox:snapshot.bbox;
@@ -16,7 +22,9 @@ if(process.env.RECEIPT_FILE){
  assert.equal(receipt.status,'acquired');assert.equal(receipt.source_sha256,sha(xml));
  assert.equal(receipt.source_bytes,xml.length);assert.equal(receipt.topology_sha256,entry.sha256);
  assert.equal(receipt.topology_bytes,raw.length);assert.equal(receipt.licence,'ODbL-1.0');
- assert.ok(Date.now()-Date.parse(receipt.acquired_utc)<3600000 && Date.now()>=Date.parse(receipt.acquired_utc));
+ const freshness=receiptFreshness(receipt.acquired_utc,Date.now());
+ console.log('ACQUISITION_FRESHNESS '+JSON.stringify(freshness));
+ assert.ok(freshness.fresh,'receipt must be non-future and less than one hour old; rerun the entire acquisition workflow, not only the failed consumer');
  const data=JSON.parse(raw);for(const key of ['nodes','ways','relations'])assert.equal(receipt.counts[key],data[key].length);
 }else assert.equal(entry.sha256,snapshot.sha256);
 const graph=buildRoutingGraph(JSON.parse(raw),'walking');
@@ -56,4 +64,13 @@ test('invalid manifest and corrupted topology fail closed',async()=>{
  const walk=createPublicWalk({entry,fetcher:async()=>new Response(new Uint8Array(raw.length)),subtle:webcrypto.subtle});
  const e=graph.edges.find(e=>[point(e.from),point(e.to)].every(p=>p[0]>=bbox[0]&&p[0]<=bbox[2]&&p[1]>=bbox[1]&&p[1]<=bbox[3]));
  assert.ok(e);assert.match((await walk.plan(point(e.from),point(e.to))).reason,/digest mismatch/);
+});
+
+test('receipt freshness exact boundary, future timestamp, invalid date and recorded expiry',()=>{
+ const acquired='2026-12-07T16:27:58.604688+00:00';
+ const t=Date.parse(acquired);
+ for(const [verified,expected] of [[t,true],[t+3599999,true],[t+3600000,false],[t-1,false],[Date.parse('2026-12-07T17:31:11.919Z'),false]]) {
+  assert.equal(receiptFreshness(acquired,verified).fresh,expected);
+ }
+ assert.equal(receiptFreshness('invalid',t).fresh,false);
 });
