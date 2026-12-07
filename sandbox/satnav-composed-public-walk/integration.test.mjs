@@ -65,3 +65,16 @@ test('same route survives two style reloads and clears on unavailable',()=>{
  adapter.update(null);assert.equal([...sources.values()][0].data.features.length,0);
  adapter.dispose();assert.equal(sources.size,0);
 });
+
+test('route update is not lost while newly added source is loading',()=>{
+ let loaded=true,src=null,lyr=null,listener;
+ const map={isStyleLoaded:()=>loaded,on:(n,f)=>{listener=f},off:()=>{},getSource:()=>src,getLayer:()=>lyr,addSource:(id,x)=>{src={data:x.data,setData(v){this.data=v}};loaded=false},addLayer:x=>{lyr=x},removeLayer:()=>{lyr=null},removeSource:()=>{src=null}};
+ const adapter=attachRouteLayer(map),geometry={type:'LineString',coordinates:[[0,0],[0,0.001]]};
+ assert.equal(loaded,false);
+ adapter.update(geometry);
+ assert.deepEqual(src.data.geometry,geometry);
+ src=null;lyr=null;loaded=false;listener();
+ assert.deepEqual(src.data.geometry,geometry);
+ adapter.update(null);assert.deepEqual(src.data.features,[]);
+ adapter.dispose();assert.equal(src,null);
+});
