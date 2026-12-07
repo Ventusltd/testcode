@@ -1,0 +1,44 @@
+name: SatNav W20 A04 adapter style stress
+on:
+  pull_request:
+    paths:
+      - 'sandbox/satnav-wave20-a04/**'
+      - '.github/workflows/satnav-wave20-a04.yml'
+permissions:
+  contents: read
+jobs:
+  style-stress:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - candidate: PR53
+            ref: ade6c2387a0eedbcd7e16b73baa88cb66f70c29e
+            blob: 5b9d139b5b586bdafb32d56dd61e82224f9642da
+          - candidate: PR55
+            ref: 756a3d49fb24ead489466ede1e4171f8e79b667d
+            blob: c92f95187650f580b60b5d82105da41214fe983a
+          - candidate: PR56
+            ref: a9d834e2d793be41d7066b41e3bee58b064b189a
+            blob: 8427bc1ad53651d93516c5d435138345de6127a9
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ matrix.ref }}
+          path: pinned-candidate
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Verify exact inherited adapter and stress it
+        env:
+          ADAPTER_PATH: ${{ github.workspace }}/pinned-candidate/sandbox/satnav-composed-public-walk/map-adapter.mjs
+          EXPECTED_BLOB: ${{ matrix.blob }}
+        run: |
+          test "$(git hash-object "$ADAPTER_PATH")" = "$EXPECTED_BLOB"
+          node --test sandbox/satnav-wave20-a04/style-stress.test.mjs
