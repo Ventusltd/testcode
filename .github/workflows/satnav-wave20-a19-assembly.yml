@@ -13,4 +13,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test sandbox/satnav-wave20-a14/gps.test.mjs sandbox/satnav-wave20-a17/browser-gps.test.mjs sandbox/satnav-wave20-a15/junction.test.mjs sandbox/satnav-wave20-a19/inherited-gps-junction.test.mjs
+      - run: node --test sandbox/satnav-wave20-a14/gps.test.mjs sandbox/satnav-wave20-a17/browser-gps.test.mjs sandbox/satnav-wave20-a15/junction.test.mjs sandbox/satnav-wave20-a19/inherited-gps-junction.test.mjs sandbox/satnav-composed-public-walk/arrival.test.mjs

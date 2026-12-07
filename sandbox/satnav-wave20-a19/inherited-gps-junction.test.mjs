@@ -28,3 +28,31 @@ test('single GPS watch drives inherited graph-aware controller and stops cleanly
  const before=views.length;gps.stop();controller.stop();emit(0,C);calls[0].fail({code:1});assert.equal(views.length,before);assert.deepEqual(errors,[]);assert.deepEqual(cleared,[0]);
  assert.equal(gps.start(),true);emit(1,C);assert.equal(views.at(-1).status,'unavailable');assert.equal(views.at(-1).geometry,null);gps.stop();assert.deepEqual(cleared,[0,1]);
 });
+
+test('explicit Start and interrupted arrival evidence through actual GPS adapter and controller',async()=>{
+ const controller=createPublicWalk({entry,fetcher:async()=>new Response(raw),subtle:webcrypto.subtle});
+ assert.equal((await controller.plan(A,C)).status,'waiting-gps');
+ let now=100000,cb;const cleared=[],views=[];
+ const geolocation={watchPosition(ok,fail){cb={ok,fail};return 0;},clearWatch(id){cleared.push(id);}};
+ const gps=createBrowserGPS({geolocation,now:()=>now,onFix:(fix,t)=>{
+   const view=controller.observe(fix,t);views.push(view);
+   if(view.status==='arrived')gps.stop();
+ },onError:()=>views.push(controller.observe(null,now))});
+ const emit=(point=C,accuracy=3,t=now)=>cb.ok({coords:{longitude:point[0],latitude:point[1],accuracy},timestamp:t});
+ assert.equal(gps.start(),true);
+ for(let i=0;i<3;i++){now+=1000;emit();assert.equal(views.at(-1).status,'tracking');}
+ now+=1000;assert.equal(controller.beginNavigation(now),true);
+ emit(C,3,now-1000);assert.equal(views.at(-1).status,'unavailable');
+ emit();assert.equal(views.at(-1).status,'tracking');
+ emit();assert.equal(views.at(-1).status,'tracking');
+ now+=1000;emit();assert.equal(views.at(-1).status,'tracking');
+ now+=1000;emit(C,100);assert.equal(views.at(-1).status,'unavailable');
+ now+=1000;emit();assert.equal(views.at(-1).status,'tracking');
+ now+=1000;emit();assert.equal(views.at(-1).status,'tracking');
+ now+=1000;emit([NaN,0]);assert.equal(views.at(-1).status,'unavailable');
+ for(let i=0;i<2;i++){now+=1000;emit();assert.equal(views.at(-1).status,'tracking');}
+ now+=1000;emit();assert.equal(views.at(-1).status,'arrived');
+ assert.deepEqual(cleared,[0]);assert.equal(gps.active,false);
+ const count=views.length;now+=1000;emit();assert.equal(views.length,count);
+ controller.stop();assert.equal(controller.beginNavigation(now),false);
+});
