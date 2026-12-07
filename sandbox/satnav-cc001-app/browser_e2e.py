@@ -84,9 +84,11 @@ try:
    def emit(pt):
     page.wait_for_timeout(120)
     page.evaluate('p=>__sensor.emit(p)',pt)
-    if framing and not manual:
-     page.wait_for_function(visible,arg=[pt],timeout=10000)
     message=status.inner_text()
+    if framing and not manual:
+     # Known Oxford graph junctions from the inherited canonical replay.
+     junction=route[1] if 'Turn right' in message else route[4] if 'Turn left' in message else route[-1]
+     page.wait_for_function(visible,arg=[pt,junction],timeout=10000)
     text=distance.inner_text()
     records.append({'position':pt,'status':message,'distance':text})
     return message,text
