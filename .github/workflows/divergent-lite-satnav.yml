@@ -1,0 +1,87 @@
+name: Divergent Lite actual GridAtlas mirror
+on:
+  push:
+    branches: [engineering/divergent-lite-satnav-20261207]
+  pull_request:
+    paths: ['sandbox/divergent-lite-satnav/**','.github/workflows/divergent-lite-satnav.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Ventusltd/gridatlas
+          ref: 928be263157760b6e16e1f45460fe3739b09ceff
+          path: inherited-gridatlas
+          persist-credentials: false
+          sparse-checkout: |
+            atlas
+            tools
+            data
+            ui
+            bootstrap
+            compiler
+            contracts
+            releases
+      - uses: actions/checkout@v4
+        with:
+          ref: 973ae87adbab348e70325ab35a51e7ff605a59f6
+          path: swarm
+          persist-credentials: false
+          sparse-checkout: |
+            sandbox/satnav-composed-public-walk/vendor/tools/satnav/regional
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build exact V9.216 mirror and verify inherited source
+        run: |
+          set -euo pipefail
+          cd sandbox/divergent-lite-satnav
+          python -m unittest test_ingest.py
+          cd ../..
+          python sandbox/divergent-lite-satnav/mirror.py inherited-gridatlas site swarm
+          node --check site/atlas/modules/divergent-lite-walk.js
+          node --check site/tools/satnav/line/divergent-lite-recovery.mjs
+          node --check site/tools/satnav/regional/divergent-lite-provider.mjs
+      - name: Archived actual Oxford graph regression
+        run: |
+          set -euo pipefail
+          curl -fLsS --max-time 60 https://raw.githubusercontent.com/Ventusltd/neural-link-between-agents/62b7eac15510397c2f1e4f79da3981fe82de68a9/SESSIONS/2026-12-02-SATNAV-ORIENT-20/FIXTURES/vedic-e02-osm-oxford/contents/topology.json -o /tmp/oxford.json
+          echo '50372236298639e6f1d35c9059c755716614b5ddcfa4bd177837514e689ed7d6  /tmp/oxford.json' | sha256sum -c -
+          python sandbox/divergent-lite-satnav/ingest.py /tmp/oxford-tiles --input /tmp/oxford.json --bbox -1.2600 51.7510 -1.2580 51.7530
+          node sandbox/divergent-lite-satnav/provider.test.mjs site /tmp/oxford-tiles
+      - name: Actual London road acquisition and build
+        run: |
+          python sandbox/divergent-lite-satnav/ingest.py site/tools/satnav/regional/divergent-road-data
+          node sandbox/divergent-lite-satnav/london-fixture.mjs site /tmp/lite-london-route.json
+          find site -type f -print0 | sort -z | xargs -0 sha256sum > mirror-sha256.txt
+      - name: Actual mirrored SatNav browser gate
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.64.0
+          python -m playwright install --with-deps chromium webkit
+          python -m http.server 8873 --bind 127.0.0.1 --directory site > /tmp/lite-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          python sandbox/divergent-lite-satnav/browser.py /tmp/lite-london-route.json
+          sha256sum -c mirror-sha256.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: divergent-browser-evidence
+          path: browser-evidence/
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: divergent-gridatlas-mirror
+          path: |
+            site/
+            mirror-sha256.txt
+          retention-days: 7
