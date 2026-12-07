@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SatNav fictional walking fixture</title>
+<style>body{font:16px system-ui,sans-serif;background:#111b22;color:#f1f4f6;margin:0;padding:16px}main{max-width:520px;margin:auto}svg{width:100%;height:auto;background:#25332e;border-radius:12px}button{min-height:48px;padding:10px 16px;background:#c5f4d5;color:#14231b;border:0;border-radius:8px;font:inherit;margin:4px}button:disabled{opacity:.45}p{line-height:1.5}#instruction{font-size:1.5rem;margin:8px 0}#remaining{font-size:1.2rem}small{color:#c8d1d2}</style>
+<main><h1>Walking guidance</h1><p>Fictional test fixture · schematic, not satellite imagery · simulated progress only.</p>
+<svg viewBox="0 0 250 190" role="img" aria-label="Fictional road diagram"><g stroke="#64736a" stroke-width="17" fill="none"><path d="M20 140 H120 V60 H230"/><path d="M120 140 H230 M20 60 H120"/></g><polyline id="route" fill="none" stroke="#65dcff" stroke-width="5" stroke-linejoin="round"/><circle id="position" r="6" fill="#fff"/></svg>
+<section aria-live="polite"><p id="instruction"></p><p id="remaining"></p></section>
+<button id="advance">Simulate next step</button><button id="disconnect">Disconnect fixture</button><button id="reset">Reset</button>
+<p>Guidance based on mapped roads and paths. Check local conditions, signs and access restrictions. Use your own judgement.</p>
+<small>No live GPS, real-world routing, infrastructure destinations or access certification.</small></main>
+<script type="module">
+import {fixture,view} from './demo.mjs';
+let route=fixture(),step=0;
+const get=id=>document.getElementById(id);
+function render(){
+ const s=view(route,step);
+ get('instruction').textContent=s.instruction;
+ get('remaining').textContent=s.remainingM===null?'No route distance':s.remainingM+' m remaining';
+ get('route').setAttribute('points',route.points.map(p=>p.join(',')).join(' '));
+ const pt=route.points[step];
+ get('position').style.display=pt?'':'none';
+ if(pt){get('position').setAttribute('cx',pt[0]);get('position').setAttribute('cy',pt[1]);}
+ get('advance').disabled=s.status!=='simulated'||step>=route.maneuvers.length-1;
+}
+get('advance').onclick=()=>{step++;render()};
+get('disconnect').onclick=()=>{route=fixture(false);step=0;render()};
+get('reset').onclick=()=>{route=fixture();step=0;render()};
+render();
+</script></html>

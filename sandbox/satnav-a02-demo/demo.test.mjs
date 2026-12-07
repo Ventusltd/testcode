@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {fixture,view} from './demo.mjs';
+const route=fixture();
+assert.equal(route.totalMm,290000);
+assert.deepEqual(route.points,[[20,140],[120,140],[120,60],[230,60]]);
+assert.deepEqual(route.maneuvers.map(x=>x.instruction),['Continue straight','Turn left','Turn right','Destination approach ahead']);
+assert.deepEqual(route.maneuvers.map((_,i)=>view(route,i).remainingM),[290,190,110,0]);
+assert.equal(view(route,3).status,'simulated');
+assert.equal(view(fixture(false),0).status,'unavailable');
+assert.deepEqual(fixture(false).points,[]);
+assert.equal(view(route,4).remainingM,null);
+assert.equal(view(null,0).status,'unavailable');
+console.log('9 fictional route presentation assertions passed');
