@@ -23,3 +23,5 @@ jobs:
         with:
           node-version: '22'
       - run: node sandbox/satnav-p1/a05-coverage/coverage.test.mjs
+
+      - run: node sandbox/satnav-p1/a05-coverage/composition.test.mjs
