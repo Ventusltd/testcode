@@ -1,0 +1,8 @@
+# Independent A08 composition increment
+Fictional preconstructed directed graph and simulated fixes only. Reuses exact upstream routeCandidate, follower, instruction formatter, index adapter and existing presentation. Actual route calculated from fictional edges; not a real road dataset or production navigation. Artificial planar metric and explicit fictional junctions; no geographic access claim. Two schematic backgrounds share route geometry, not actual map/satellite imagery. 11 offline isolated JS assertions executed (module imports/exports adapted, JSON equality); native Node and browser CI pending. Vendor provenance: 
+- https://github.com/Ventusltd/gridatlas/blob/928be263157760b6e16e1f45460fe3739b09ceff/tools/vedic/snapshot-routing.mjs blob 01c65025b5ebe548fa1f63c110314ad58af28412
+- https://github.com/Ventusltd/gridatlas/blob/928be263157760b6e16e1f45460fe3739b09ceff/tools/vedic/road-topology.mjs blob bae9caf00461b033d789f6e165f7396ae90298f5
+- https://github.com/Ventusltd/gridatlas/blob/928be263157760b6e16e1f45460fe3739b09ceff/tools/satnav/line/route-follower.mjs blob a0cdb4a6fb808b4b43f87d8bc3a9ac5d20daff8a
+- https://github.com/Ventusltd/gridatlas/blob/c938a7a5fb4faef9c0132c8cf28014c4b18b61cb/tools/satnav/priority1/p1-08/instructions.mjs blob bdbf0f5112baf2e51c51059f3c514683967a023b
+- https://github.com/Ventusltd/gridatlas/blob/c938a7a5fb4faef9c0132c8cf28014c4b18b61cb/tools/satnav/priority1/p1-08/shape-maneuvers.mjs blob 73617699ad92d76952b306ec8fa03b144f34155a
+Do not publish or merge as field-ready. Existing production/reliability gates retained.

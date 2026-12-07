@@ -17,6 +17,7 @@ jobs:
         with:
           node-version: '22'
       - run: node sandbox/satnav-a08-instructions/presentation.test.mjs
+      - run: node sandbox/satnav-a08-instructions/composition.test.mjs
   browser:
     needs: offline
     runs-on: ubuntu-24.04
@@ -35,5 +36,9 @@ jobs:
       - run: pip install playwright==1.64.0
       - run: python -m playwright install --with-deps ${{ matrix.engine }}
       - run: python sandbox/satnav-a08-instructions/browser_test.py
+        env:
+          BROWSER: ${{ matrix.engine }}
+
+      - run: python sandbox/satnav-a08-instructions/composition_browser.py
         env:
           BROWSER: ${{ matrix.engine }}

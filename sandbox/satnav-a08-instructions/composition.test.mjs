@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {createDemo} from './composition.mjs';
+const t=100000;
+const fix=(x,y,accuracyM=2,timestampMs=t)=>({longitude:x,latitude:y,accuracyM,timestampMs});
+const demo=createDemo();
+let n=0;const eq=(a,b)=>{assert.deepEqual(a,b);n++};
+const a=demo.observe(fix(0,0),t),b=demo.observe(fix(.0005,.001),t),c=demo.observe(fix(.001,.0015),t);
+eq(a.text,'Turn right · 300 m remaining');
+eq(b.text,'Turn left · 150 m remaining');
+eq(c.text,'Continue straight · 50 m remaining');
+eq(a.geometry.coordinates,[[0,0],[0,.001],[.001,.001],[.001,.002]]);
+eq(a.geometry,b.geometry);eq(b.geometry,c.geometry);
+eq(demo.observe(fix(0,0,40),t).geometry,null);
+eq(demo.observe(fix(0,0,2,t-11000),t).text,'Route unavailable');
+eq(demo.observe(fix(.003,.003),t).geometry,null);
+eq(createDemo({connected:false}).observe(fix(0,0),t).text,'Route unavailable');
+eq(createDemo({connected:false}).observe(fix(0,0),t).geometry,null);
+console.log('PASS '+n+' composed synthetic checks');
