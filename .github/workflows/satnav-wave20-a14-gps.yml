@@ -1,0 +1,16 @@
+name: SatNav W20 A14 GPS controls
+on:
+  pull_request:
+  push:
+    branches: [engineering/satnav-wave20-a14-gps]
+permissions:
+  contents: read
+jobs:
+  gps:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test sandbox/satnav-wave20-a14/gps.test.mjs
