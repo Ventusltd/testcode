@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {readFileSync} from 'node:fs';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {verifyFreshness,makeFreshProof,verifyReplayProof} from './receipt-time.mjs';
 import {createHash,webcrypto} from 'node:crypto';
 import {createPublicWalk} from '../compose.mjs';
 import {snapshot,selectNode} from '../vendor/tools/satnav/regional/vedic-snapshot-provider.mjs';
@@ -11,13 +12,26 @@ const raw=readFileSync(process.env.SNAPSHOT_FILE);
 const bbox=process.env.RECEIPT_FILE?JSON.parse(readFileSync(process.env.RECEIPT_FILE)).bbox:snapshot.bbox;
 const entry={url:'https://example.invalid/immutable/'+sha(raw)+'/topology.json',bytes:raw.length,sha256:sha(raw),bbox,attribution:'OpenStreetMap contributors · ODbL 1.0'};
 if(process.env.RECEIPT_FILE){
- const receipt=JSON.parse(readFileSync(process.env.RECEIPT_FILE));
+ const receiptBytes=readFileSync(process.env.RECEIPT_FILE);
+ const receipt=JSON.parse(receiptBytes);
  const xml=readFileSync(process.env.RAW_OSM_FILE);
  assert.equal(receipt.status,'acquired');assert.equal(receipt.source_sha256,sha(xml));
  assert.equal(receipt.source_bytes,xml.length);assert.equal(receipt.topology_sha256,entry.sha256);
  assert.equal(receipt.topology_bytes,raw.length);assert.equal(receipt.licence,'ODbL-1.0');
- assert.ok(Date.now()-Date.parse(receipt.acquired_utc)<3600000 && Date.now()>=Date.parse(receipt.acquired_utc));
+
  const data=JSON.parse(raw);for(const key of ['nodes','ways','relations'])assert.equal(receipt.counts[key],data[key].length);
+ const now=Date.now();
+ const context={runId:process.env.GITHUB_RUN_ID,runAttempt:process.env.GITHUB_RUN_ATTEMPT,receiptSha256:sha(receiptBytes)};
+ assert.ok(!(process.env.REPLAY_PROOF_FILE && process.env.FRESH_PROOF_OUT),'fresh acquisition and replay modes are mutually exclusive');
+ if(process.env.REPLAY_PROOF_FILE){
+   const proof=JSON.parse(readFileSync(process.env.REPLAY_PROOF_FILE));
+   verifyReplayProof(receipt,proof,context,now);
+   console.log(JSON.stringify({claim:'immutable replay; freshness verified earlier in this workflow attempt',acquiredUtc:receipt.acquired_utc,verifiedMs:proof.verifiedMs,replayedMs:now,ageAtVerificationMs:proof.ageMs}));
+ }else{
+   const ageMs=verifyFreshness(receipt.acquired_utc,now);
+   console.log(JSON.stringify({claim:'fresh acquisition verification',acquiredUtc:receipt.acquired_utc,verifiedMs:now,ageMs}));
+   if(process.env.FRESH_PROOF_OUT)writeFileSync(process.env.FRESH_PROOF_OUT,JSON.stringify(makeFreshProof(receipt,context,now))+'\n',{flag:'wx'});
+ }
 }else assert.equal(entry.sha256,snapshot.sha256);
 const graph=buildRoutingGraph(JSON.parse(raw),'walking');
 const point=id=>{const n=graph.sourceVertices.get(id);return [n.lon,n.lat]};
@@ -48,7 +62,7 @@ test('trusted manifest, real public multi-edge route, GPS progression',async()=>
  assert.equal(walk.observe(fix(proof.a,0),20000).status,'unavailable');
  assert.equal(walk.observe({...fix(proof.a,20000),accuracyM:100},20000).status,'unavailable');
  assert.equal(walk.stop().geometry,null);
- console.log(JSON.stringify({source:process.env.RECEIPT_FILE?'fresh upstream':'historical control',graphRevision:entry.sha256,edges:graph.edges.length,routeVertices:proof.candidate.geometry.coordinates.length,startM:proof.start.remainingM,endM:proof.end.remainingM}));
+ console.log(JSON.stringify({source:process.env.REPLAY_PROOF_FILE?'verified snapshot replay':process.env.RECEIPT_FILE?'fresh upstream':'historical control',graphRevision:entry.sha256,edges:graph.edges.length,routeVertices:proof.candidate.geometry.coordinates.length,startM:proof.start.remainingM,endM:proof.end.remainingM}));
 });
 test('invalid manifest and corrupted topology fail closed',async()=>{
  assert.throws(()=>createPublicWalk({entry:{...entry,url:'http://example.invalid'},fetcher,subtle:webcrypto.subtle}));
