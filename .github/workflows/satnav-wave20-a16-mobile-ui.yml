@@ -1,0 +1,19 @@
+name: W20 A16 mobile UI offline controls
+on:
+  push:
+    branches: [engineering/satnav-wave20-a16-mobile-ui]
+  pull_request:
+    paths:
+      - 'sandbox/satnav-wave20-a16/**'
+      - '.github/workflows/satnav-wave20-a16-mobile-ui.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node sandbox/satnav-wave20-a16/mobile-ui.test.mjs
