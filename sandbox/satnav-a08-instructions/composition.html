@@ -1,0 +1,7 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SatNav composition lab</title><style>body{font:16px system-ui;margin:12px;max-width:480px}button{min-height:44px;margin:3px}svg{width:100%;max-height:280px;background:#edf0e8}svg.alt{background:#39443e}polyline{stroke:#16a34a;stroke-width:7;fill:none}</style><h1>Fictional navigation composition</h1><p>Calculated fictional route and simulated fixes. Backgrounds are schematic, not real map or satellite imagery.</p><button id="style">Switch schematic background</button><svg id="map" viewBox="0 0 300 300" role="img" aria-label="Fictional route"><polyline id="route"></polyline></svg><p id="status" role="status"></p><p id="caution"></p><button id="next">Next simulated fix</button><button id="fail">Disconnect graph</button><script type="module">
+import {createDemo} from './composition.mjs';
+let demo=createDemo(),i=0;const fixes=[[0,0],[.0005,.001],[.001,.0015]],t=100000;
+const el=id=>document.getElementById(id);
+function draw(){const [longitude,latitude]=fixes[i];const v=demo.observe({longitude,latitude,accuracyM:2,timestampMs:t},t);el('status').textContent=v.text;el('caution').textContent=v.caution;el('route').setAttribute('points',v.geometry?.coordinates.map(([x,y])=>[40+x*100000,260-y*100000].join(',')).join(' ')??'');}
+el('style').onclick=()=>el('map').classList.toggle('alt');el('next').onclick=()=>{i=Math.min(i+1,2);draw();};el('fail').onclick=()=>{demo=createDemo({connected:false});draw();};draw();
+</script></html>
