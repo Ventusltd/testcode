@@ -1,0 +1,30 @@
+name: SatNav bounded fresh road acquisition proof
+on:
+  pull_request:
+    paths:
+      - 'sandbox/satnav-fresh-osm-proof/**'
+      - '.github/workflows/satnav-fresh-osm-proof.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fresh-public-pilot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Acquire once from fixed public Oxford bounds
+        run: python3 sandbox/satnav-fresh-osm-proof/acquire.py "$RUNNER_TEMP/fresh-osm"
+      - name: Verify new dataset and multi-edge walk using existing graph
+        run: node sandbox/satnav-fresh-osm-proof/prove.mjs "$RUNNER_TEMP/fresh-osm"
+      - name: Record receipt even when acquisition or routing fails
+        if: always()
+        run: |
+          if test -f "$RUNNER_TEMP/fresh-osm/receipt.json"; then
+            cat "$RUNNER_TEMP/fresh-osm/receipt.json"
+          fi
