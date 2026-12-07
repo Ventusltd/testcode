@@ -1,0 +1,35 @@
+name: SatNav A07 synthetic presentation lab
+on:
+  pull_request:
+    paths:
+      - 'labs/satnav-p1-a07/**'
+      - '.github/workflows/satnav-p1-a07-lab.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node labs/satnav-p1-a07/presentation.test.mjs
+  mobile:
+    needs: offline
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.64.0
+      - run: python -m playwright install --with-deps ${{ matrix.engine }}
+      - run: |
+          python -m http.server 8765 --bind 127.0.0.1 > server.log 2>&1 &
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/labs/satnav-p1-a07/ >/dev/null && break; sleep 1; done
+          python labs/satnav-p1-a07/browser.py ${{ matrix.engine }}
