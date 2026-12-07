@@ -1,0 +1,27 @@
+name: SatNav A05 coverage sandbox
+on:
+  pull_request:
+    paths:
+      - 'sandbox/satnav-p1/a05-coverage/**'
+      - '.github/workflows/satnav-p1-a05-coverage.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'sandbox/satnav-p1/a05-coverage/**'
+      - '.github/workflows/satnav-p1-a05-coverage.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node sandbox/satnav-p1/a05-coverage/coverage.test.mjs
+
+      - run: node sandbox/satnav-p1/a05-coverage/composition.test.mjs
