@@ -1,0 +1,28 @@
+name: SatNav synthetic presentation proof
+on:
+  pull_request:
+    paths:
+      - 'sandbox/satnav-w2-presentation/**'
+      - '.github/workflows/satnav-w2-presentation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  presentation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m py_compile sandbox/satnav-w2-presentation/browser.py
+      - run: python -m pip install playwright==1.64.0
+      - run: python -m playwright install --with-deps ${{ matrix.engine }}
+      - run: python sandbox/satnav-w2-presentation/browser.py --engine ${{ matrix.engine }}

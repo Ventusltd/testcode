@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Synthetic walking presentation proof</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px system-ui;background:#17231e;color:#fff}main{max-width:540px;margin:auto;padding:12px}h1{font-size:20px}svg{width:100%;height:auto;background:#34483c;border-radius:8px}section{padding:12px;background:#24342c;border-radius:8px}button{min-height:44px;margin:4px;padding:8px;font:inherit}button:disabled{opacity:.5}small{display:block;margin:12px 0}#instruction{font-size:24px;font-weight:bold}#distance{font-size:20px}
+</style>
+<main><h1>Synthetic walking demonstration</h1><p>Illustrative map — no real locations or GPS.</p>
+<svg viewBox="0 0 320 220" role="img" aria-label="Fictional paths and selected route"><g fill="none" stroke="#879389" stroke-width="14" stroke-linecap="round"><path d="M40 180H140V80H260M140 180H280M140 80V20"/></g><path id="route" d="M40 180H140V80H260" fill="none" stroke="#67d9ff" stroke-width="6" stroke-linejoin="round"/><circle id="position" cx="40" cy="180" r="8" fill="#fff" stroke="#111" stroke-width="2"/></svg>
+<section aria-live="polite"><div id="instruction"></div><div id="distance"></div></section><small>Guidance based on mapped roads and paths. Check local conditions, signs and access restrictions. Use your own judgement.</small>
+<button id="next">Simulate next leg</button><button id="reset">Reset</button><button id="unavailable">Simulate unavailable</button></main>
+<script>
+// Presentation fixture only: deliberately not a route solver or location service.
+const legs=Object.freeze([{text:'Turn left in 100 m',remaining:320,x:40,y:180},{text:'Turn right in 100 m',remaining:220,x:140,y:180},{text:'Continue for 120 m',remaining:120,x:140,y:80},{text:'Arrived (simulation)',remaining:0,x:260,y:80}]);
+let index=0;const byId=id=>document.getElementById(id);
+function render(){const leg=legs[index];byId('instruction').textContent=leg?leg.text:'Walking route unavailable';byId('distance').textContent=leg?`${leg.remaining} m remaining`:'';byId('route').style.display=leg?'':'none';byId('position').style.display=leg?'':'none';if(leg){byId('position').setAttribute('cx',leg.x);byId('position').setAttribute('cy',leg.y)}byId('next').disabled=!leg||index===legs.length-1;}
+byId('next').onclick=()=>{if(index>=0&&index<legs.length-1){index++;render()}};byId('reset').onclick=()=>{index=0;render()};byId('unavailable').onclick=()=>{index=-1;render()};render();
+</script></html>
