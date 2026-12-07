@@ -65,3 +65,20 @@ test('same route survives two style reloads and clears on unavailable',()=>{
  adapter.update(null);assert.equal([...sources.values()][0].data.features.length,0);
  adapter.dispose();assert.equal(sources.size,0);
 });
+
+test('route updates during pending source load, deferred style readiness and no endless idle writes',()=>{
+ let ready=true,sources=new Map(),layers=new Map(),events=new Map(),writes=0;
+ const map={isStyleLoaded:()=>ready,on:(n,f)=>events.set(n,f),off:(n,f)=>{if(events.get(n)===f)events.delete(n)},getSource:id=>sources.get(id),getLayer:id=>layers.get(id),addSource:(id,x)=>{ready=false;sources.set(id,{data:x.data,setData(v){writes++;this.data=v;ready=false}})},addLayer:x=>layers.set(x.id,x),removeLayer:id=>layers.delete(id),removeSource:id=>sources.delete(id)};
+ const geometry={type:'LineString',coordinates:[[0,0],[0,0.001]]};
+ const adapter=attachRouteLayer(map);
+ assert.equal(ready,false);
+ adapter.update(geometry);
+ assert.deepEqual([...sources.values()][0].data.geometry,geometry,'must update existing busy source');
+ ready=true;events.get('idle')();assert.equal(writes,1,'idle must not re-submit unchanged geometry');
+ sources.clear();layers.clear();ready=false;events.get('style.load')();
+ assert.equal(sources.size,0);
+ ready=true;events.get('idle')();
+ assert.deepEqual([...sources.values()][0].data.geometry,geometry,'deferred style must restore latest route');
+ adapter.update(null);assert.equal([...sources.values()][0].data.features.length,0);
+ adapter.dispose();adapter.dispose();assert.equal(events.size,0);assert.equal(sources.size,0);assert.equal(layers.size,0);
+});

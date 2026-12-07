@@ -1,0 +1,38 @@
+name: SatNav real-road browser chain
+on:
+  pull_request:
+    paths:
+      - 'sandbox/satnav-real-road-browser-chain/**'
+      - 'sandbox/satnav-composed-public-walk/**'
+      - '.github/workflows/satnav-real-road-browser-chain.yml'
+permissions:
+  contents: read
+jobs:
+  browser-chain:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Verify historical public OSM snapshot
+        run: |
+          curl --fail --silent --show-error --max-time 60 --max-filesize 371462 -o "$RUNNER_TEMP/topology.json" 'https://raw.githubusercontent.com/Ventusltd/neural-link-between-agents/62b7eac15510397c2f1e4f79da3981fe82de68a9/SESSIONS/2026-12-02-SATNAV-ORIENT-20/FIXTURES/vedic-e02-osm-oxford/contents/topology.json'
+          test "$(wc -c < "$RUNNER_TEMP/topology.json")" -eq 371462
+          echo "50372236298639e6f1d35c9059c755716614b5ddcfa4bd177837514e689ed7d6  $RUNNER_TEMP/topology.json" | sha256sum -c -
+      - name: Install browser proof dependencies
+        working-directory: sandbox/satnav-real-road-browser-chain
+        run: npm install --no-save --package-lock=false --ignore-scripts maplibre-gl@3.6.2 playwright@1.64.0
+      - name: Install browser
+        working-directory: sandbox/satnav-real-road-browser-chain
+        run: npx --no-install playwright install --with-deps ${{ matrix.browser }}
+      - name: Execute actual browser route composition
+        working-directory: sandbox/satnav-real-road-browser-chain
+        run: SNAPSHOT_FILE="$RUNNER_TEMP/topology.json" node browser.mjs ${{ matrix.browser }}
