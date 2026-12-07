@@ -17,7 +17,12 @@ test('single GPS watch drives inherited graph-aware controller and stops cleanly
  assert.equal(gps.start(),true);assert.equal(gps.start(),true);assert.equal(calls.length,1);
  emit(0,A);assert.equal(views.at(-1).status,'tracking');assert.equal(views.at(-1).nextInstruction,'Turn left');const initial=views.at(-1).remainingM;
  now+=1000;emit(0,[0.0005,0]);assert.ok(views.at(-1).remainingM<initial);assert.equal(views.at(-1).nextInstruction,'Turn left');
- now+=1000;emit(0,[0.001,0.0005]);assert.equal(views.at(-1).status,'tracking');assert.equal(views.at(-1).nextInstruction,'Continue straight');
+ now+=1000;emit(0,[0.001,0.0005]);assert.equal(views.at(-1).status,'tracking');assert.equal(views.at(-1).nextInstruction,'Turn left');
+ // A single distinct post-turn fix, or a duplicate timestamp, must not consume a maneuver.
+ emit(0,[0.001,0.0005]);assert.equal(views.at(-1).nextInstruction,'Turn left');
+ now+=1000;emit(0,[0.001,0.0006],100);assert.equal(views.at(-1).status,'unavailable');
+ now+=1000;emit(0,[0.001,0.0006]);assert.equal(views.at(-1).nextInstruction,'Turn left');
+ now+=1000;emit(0,[0.001,0.0007]);assert.equal(views.at(-1).nextInstruction,'Follow route');
  emit(0,C,31);assert.equal(views.at(-1).status,'unavailable');assert.equal(views.at(-1).geometry,null);
  emit(0,C,3,now-10001);assert.equal(views.at(-1).status,'unavailable');
  const before=views.length;gps.stop();controller.stop();emit(0,C);calls[0].fail({code:1});assert.equal(views.length,before);assert.deepEqual(errors,[]);assert.deepEqual(cleared,[0]);

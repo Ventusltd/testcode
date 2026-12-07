@@ -34,6 +34,24 @@
       "commit": "1a332ce86bc6a36f1a2b9deea53056d5aad0c123",
       "path": "sandbox/satnav-wave20-a17/browser-gps.test.mjs",
       "blob": "001e81fe9347fd35357e6c15197128def16c59f6"
+    },
+    {
+      "pr": 68,
+      "commit": "761424e93ebf7ca88bfcefbf0268c2f0e98448bf",
+      "path": "sandbox/satnav-composed-public-walk/compose.mjs",
+      "blob": "60130f51ca1e59c50db47bdfd836fab73688abc8"
+    },
+    {
+      "pr": 68,
+      "commit": "761424e93ebf7ca88bfcefbf0268c2f0e98448bf",
+      "path": "sandbox/satnav-composed-public-walk/presentation.mjs",
+      "blob": "6bf7664b722bd1f81b29e78d647ca6e306487e5c"
+    },
+    {
+      "pr": 68,
+      "commit": "761424e93ebf7ca88bfcefbf0268c2f0e98448bf",
+      "path": "sandbox/satnav-wave20-a15/junction.test.mjs",
+      "blob": "8fee593f501e6a83f14dcd7baa88adeb12c8c858"
     }
   ],
   "remaining": [
@@ -45,5 +63,12 @@
     "practical coverage manifest",
     "full combined mobile browser CI",
     "independent A20 review"
-  ]
+  ],
+  "latestJunctionRevision": "761424e93ebf7ca88bfcefbf0268c2f0e98448bf",
+  "supersededJointGate": {
+    "commit": "f82bd514781c5a65b493bcf77da0b0726e0121b1",
+    "pushCI": 47886958295,
+    "prCI": 47886986541,
+    "reason": "PR merge ref inherited newer two-fix turn progression; expected immediate transition incorrectly. Strengthened joint gate to require distinct confirmations and invalid reset."
+  }
 }

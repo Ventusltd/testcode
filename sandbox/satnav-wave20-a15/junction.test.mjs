@@ -34,19 +34,58 @@ for(const choice of [false,true])for(const reverse of [false,true]){
     assert.deepEqual(plan.geometry.coordinates,coords);
     const actual=walk.observe(fix(coords[0]),10000);
     assert.equal(actual.status,'tracking');
-    assert.equal(actual.nextInstruction,choice?label:'Continue straight');
+    assert.equal(actual.nextInstruction,choice?label:'Follow route');
     assert.equal(actual.turnIndex,choice?1:2);
     const end=walk.observe(fix(coords[2],11000),11000);
     assert.equal(end.status,'tracking');
-    assert.equal(end.nextInstruction,'Continue straight');
+    assert.equal(end.nextInstruction,choice?label:'Follow route');
+    assert.equal(walk.observe(fix(coords[2],12000),12000).nextInstruction,'Follow route');
     assert.ok(end.remainingM<1&&actual.remainingM>200);
   });
 }
 test('private branch does not create turn choice',async()=>{
   const walk=createWalk(source(true,true));
   assert.equal((await walk.plan(points[0],points[2])).status,'waiting-gps');
-  assert.equal(walk.observe(fix(points[0]),10000).nextInstruction,'Continue straight');
+  assert.equal(walk.observe(fix(points[0]),10000).nextInstruction,'Follow route');
 });
 test('missing maneuvers are not geometry-only instructions',()=>{
   assert.equal(nextJunctionTurn({geometry:{coordinates:points.slice(0,3)}},0).label,null);
+});
+
+test('two junctions: ordered graph instructions, credible progression and invalid fix isolation',async()=>{
+  const pts=[[0,0],[0,.001],[.001,.001],[.001,.002],[-.001,.001],[.002,.001]];
+  const data={nodes:pts.map(([lon,lat],i)=>({id:String(i+1),lon,lat,tags:{}})),ways:[{id:'101',nodes:['1','2','3','4'],tags:{highway:'residential'}},{id:'102',nodes:['2','5'],tags:{highway:'footway'}},{id:'103',nodes:['3','6'],tags:{highway:'footway'}}],relations:[]};
+  const graph=buildRoutingGraph(data,'walking');
+  const chain=['1','2','3'].map((id,i)=>graph.edges.find(e=>e.from===id&&e.to===String(i+2)).id);
+  const plan=junctionInstructions(graph,chain,maths);
+  assert.equal(plan.status,'candidate');
+  assert.deepEqual(plan.maneuvers.map(m=>[m.index,m.node,m.instruction]),[[1,'2','Turn right'],[2,'3','Turn left']]);
+  const a=Math.round(maths.distanceKm(...pts[0],...pts[1])*1e6);
+  const b=Math.round(maths.distanceKm(...pts[1],...pts[2])*1e6);
+  assert.deepEqual(plan.maneuvers.map(m=>m.distanceFromStartMm),[a,a+b]);
+  for(const m of plan.maneuvers)assert.equal(m.remainingMm,plan.totalMm-m.distanceFromStartMm);
+  const walk=createWalk(data);assert.equal((await walk.plan(pts[0],pts[3])).status,'waiting-gps');
+  const at=(p,t,acc=3)=>walk.observe({...fix(p,t),accuracyM:acc},t);
+  assert.equal(at([0,.0008],10000).nextInstruction,'Turn right');
+  assert.equal(at(pts[1],11000).nextInstruction,'Turn right');
+  assert.equal(at([.00002,.001],12000).nextInstruction,'Turn right');
+  assert.equal(at([.0003,.001],13000).nextInstruction,'Turn right');
+  assert.equal(at([.0003,.001],13000).nextInstruction,'Turn right'); // repeated timestamp
+  assert.equal(at([.0003,.001],14000,100).status,'unavailable'); // cancels confirmation
+  assert.equal(at([.0003,.001],15000).nextInstruction,'Turn right');
+  assert.equal(at([.0004,.001],16000).nextInstruction,'Turn left');
+  assert.equal(at(pts[2],17000).nextInstruction,'Turn left');
+  assert.equal(at([.001,.0013],18000).nextInstruction,'Turn left');
+  const end=at([.001,.0014],19000);
+  assert.equal(end.nextInstruction,'Follow route');assert.match(end.text,/Follow route/);
+  assert.ok(end.remainingM>60&&end.remainingM<70);
+});
+test('explicit unsupported reversal is not presented as a turn',()=>{
+  const g=buildRoutingGraph(source(true),'walking');
+  const a=g.edges.find(e=>e.from==='1'&&e.to==='2').id,b=g.edges.find(e=>e.from==='2'&&e.to==='1').id;
+  assert.equal(junctionInstructions(g,[a,b],maths).reason,'unsupported reversal');
+});
+test('unordered maneuver metadata fails closed',()=>{
+  const route={geometry:{coordinates:[[0,0],[0,.001],[.001,.001],[.001,.002]]},maneuvers:[{index:2,instruction:'Turn left',distanceFromStartMm:200},{index:1,instruction:'Turn right',distanceFromStartMm:100}]};
+  assert.equal(nextJunctionTurn(route,0).label,null);
 });
