@@ -1,0 +1,981 @@
+SATNAV W20-A02 SOURCE PACK / PART 2 — canonical road graph, regional transport, maths and licence
+SOURCE COMMIT a9d834e2d793be41d7066b41e3bee58b064b189a
+
+===== BEGIN sandbox/satnav-composed-public-walk/vendor/tools/vedic/regional-core.mjs =====
+// VEDIC exact tile cover v1; independent, network-free projected-metre capability.
+export function tileCover(points,{pitch=2048,origin=[0,0],radius=0,metric="euclidean",maxCandidates=100000,maxTiles=20000}={}){
+ // Exact predicate on a declared millimetre lattice; no geographic transform or I/O.
+ const mm=x=>{if(!Number.isFinite(x)||Math.abs(x)>1e7||Math.abs(x*1000-Math.round(x*1000))>0.00001)throw RangeError("expected bounded millimetre-aligned metres");return Math.round(x*1000)};
+ if(!Array.isArray(points)||!Array.isArray(origin)||origin.length!==2||!["euclidean","square"].includes(metric)||!Number.isSafeInteger(maxCandidates)||maxCandidates<1||!Number.isSafeInteger(maxTiles)||maxTiles<1)throw RangeError("invalid cover options");
+ const p=mm(pitch),r=mm(radius),ox=mm(origin[0]),oy=mm(origin[1]);
+ if(p<1000||r<0)throw RangeError("pitch >= 1m and radius >= 0 required");
+ const path=points.map(q=>{if(!Array.isArray(q)||q.length!==2)throw RangeError("point");return [mm(q[0])-ox,mm(q[1])-oy]});
+ const B=BigInt, sq=x=>x*x, min=(a,b)=>a<b?a:b,max=(a,b)=>a>b?a:b;
+ const orient=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+ const on=(a,b,c)=>orient(a,b,c)===0n&&min(a[0],b[0])<=c[0]&&c[0]<=max(a[0],b[0])&&min(a[1],b[1])<=c[1]&&c[1]<=max(a[1],b[1]);
+ const opposite=(a,b)=>(a<0n&&b>0n)||(a>0n&&b<0n);
+ const cross=(a,b,c,d)=>{const u=orient(a,b,c),v=orient(a,b,d),w=orient(c,d,a),z=orient(c,d,b);return (opposite(u,v)&&opposite(w,z))||on(a,b,c)||on(a,b,d)||on(c,d,a)||on(c,d,b)};
+ const near=(a,b,c,R)=>{const dx=b[0]-a[0],dy=b[1]-a[1],x=c[0]-a[0],y=c[1]-a[1],l=sq(dx)+sq(dy),t=x*dx+y*dy;if(t<=0n)return sq(x)+sq(y)<=R;if(t>=l)return sq(c[0]-b[0])+sq(c[1]-b[1])<=R;return sq(dx*y-dy*x)<=R*l};
+ const hit=(a,b,x,y)=>{let l=B(x),d=B(y),h=l+B(p),u=d+B(p),R=B(r);
+ if(metric==="square"){l-=R;d-=R;h+=R;u+=R}
+ const inside=q=>l<=q[0]&&q[0]<=h&&d<=q[1]&&q[1]<=u;
+ const corners=[[l,d],[h,d],[h,u],[l,u]];
+ if(inside(a)||inside(b)||corners.some((c,i)=>cross(a,b,c,corners[(i+1)%4])))return true;
+ if(metric==="square"||r===0)return false;
+ const boxDist=q=>sq(max(0n,max(l-q[0],q[0]-h)))+sq(max(0n,max(d-q[1],q[1]-u)));
+ return boxDist(a)<=sq(R)||boxDist(b)<=sq(R)||corners.some(c=>near(a,b,c,sq(R)))};
+ const out=new Map();let candidates=0;
+ for(let k=0;k<path.length;k++){
+ if(k===0&&path.length>1)continue;
+ const a=path[Math.max(0,k-1)],b=path[k],A=a.map(B),C=b.map(B);
+ const y0=Math.floor((Math.min(a[1],b[1])-r)/p)-1,y1=Math.floor((Math.max(a[1],b[1])+r)/p);
+ if(y1-y0+1>maxCandidates-candidates)throw RangeError("candidate budget exceeded");
+ for(let j=y0;j<=y1;j++){
+ // Conservative floating-point strip bounds, padded by one full cell; exact BigInt predicate decides membership.
+ let t0=0,t1=1,dy=b[1]-a[1];
+ if(dy!==0){let v=(j*p-r-a[1])/dy,w=((j+1)*p+r-a[1])/dy;t0=Math.max(0,Math.min(v,w));t1=Math.min(1,Math.max(v,w));if(t0>t1)continue}
+ else if(a[1]<j*p-r||a[1]>(j+1)*p+r)continue;
+ const v=a[0]+(b[0]-a[0])*t0,w=a[0]+(b[0]-a[0])*t1;
+ const i0=Math.floor((Math.min(v,w)-r)/p)-1,i1=Math.floor((Math.max(v,w)+r)/p)+1;
+ if(i1-i0+1>maxCandidates-candidates)throw RangeError("candidate budget exceeded");
+ for(let i=i0;i<=i1;i++){candidates++;if(hit(A,C,i*p,j*p)){const key=i+"/"+j;out.set(key,{i,j,e0:(i*p+ox)/1000,n0:(j*p+oy)/1000,size:p/1000});if(out.size>maxTiles)throw RangeError("tile budget exceeded")}}
+ }}
+ return [...out.values()].sort((a,b)=>a.j-b.j||a.i-b.i);
+}
+
+export function regionalWindow(center,{pitch=2048,origin=[0,0],width=10000,halo=0,maxTiles=256}={}){
+ if(!Array.isArray(center)||center.length!==2||!center.every(Number.isFinite)||!Number.isFinite(width)||width<=0||!Number.isFinite(halo)||halo<0)throw RangeError("window");
+ const half=width/2+halo;
+ // A square buffer around a point gives exact closed square acquisition.
+ return tileCover([center],{pitch,origin,radius:half,metric:"square",maxTiles,maxCandidates:Math.max(1024,maxTiles*8)});
+}
+
+export function tileIdentity({dataset,revision,crs,pitch,origin=[0,0],i,j,representation}){
+ const fields=[dataset,revision,crs,representation];if(fields.some(v=>typeof v!=="string"||!v.length)||!Array.isArray(origin)||origin.length!==2||!origin.every(Number.isFinite)||!Number.isFinite(pitch)||pitch<=0||!Number.isSafeInteger(i)||!Number.isSafeInteger(j))throw RangeError("tile identity");
+ return JSON.stringify(["vedic.tile.v1",...fields,pitch,...origin,i,j]);
+}
+
+export function createRegionalPool({maxBytes,maxConcurrent=2,maxEntries=64}={}){
+ if(![maxBytes,maxConcurrent,maxEntries].every(x=>Number.isSafeInteger(x)&&x>0))throw RangeError("pool limits");
+ let desired=new Map(),serial=0,clock=0;const resident=new Map(),active=new Map();
+ const snapshot=()=>({residentBytes:[...resident.values()].reduce((s,v)=>s+v.bytes,0),reservedBytes:[...active.values()].reduce((s,v)=>s+v.peakBytes,0),resident:resident.size,inflight:active.size});
+ const evict=key=>{const item=resident.get(key);if(!item)return;resident.delete(key);return key};
+ const oldest=()=>[...resident.entries()].sort((a,b)=>Number(desired.has(a[0]))-Number(desired.has(b[0]))||a[1].stamp-b[1].stamp)[0]?.[0];
+ function setDesired(entries){
+ if(!Array.isArray(entries)||entries.length>maxEntries)throw RangeError("desired count");
+ const next=new Map();
+ for(const x of entries){if(typeof x?.key!=="string"||!x.key||!Number.isSafeInteger(x.peakBytes)||x.peakBytes<1||x.peakBytes>maxBytes||next.has(x.key))throw RangeError("desired entry");next.set(x.key,{key:x.key,peakBytes:x.peakBytes})}
+ desired=next;const cancel=[],evicted=[];
+ for(const [id,x] of active)if(!desired.has(x.key)&&!x.cancelled){x.cancelled=true;cancel.push(id)}
+ for(const [key,x] of resident)if(desired.has(key))x.stamp=++clock;
+ // Keep unneeded cache entries until admission requires eviction.
+ return {cancel,evicted};
+ }
+ function admit(){
+ const started=[],evicted=[];
+ for(const x of desired.values()){
+ if(active.size>=maxConcurrent)break;
+ if(resident.has(x.key)||[...active.values()].some(a=>a.key===x.key))continue;
+ let s=snapshot();
+ while(resident.size&&(s.residentBytes+s.reservedBytes+x.peakBytes>maxBytes||resident.size+active.size>=maxEntries)){
+ // Do not thrash desired residents; report partial admission instead.
+ const k=oldest();if(desired.has(k))break;evicted.push(evict(k));s=snapshot();
+ }
+ if(s.residentBytes+s.reservedBytes+x.peakBytes>maxBytes||resident.size+active.size>=maxEntries)continue;
+ const token=++serial;active.set(token,{...x,cancelled:false});started.push({token,...x});
+ }
+ return {started,evicted};
+ }
+ function settle(token,{bytes=0,ok=false}={}){
+ const x=active.get(token);if(!x)return {accepted:false,reason:"unknown-token"};
+ // Caller must only settle after the decoder and transfer actually terminate.
+ if(!Number.isSafeInteger(bytes)||bytes<0||bytes>x.peakBytes){active.delete(token);return {accepted:false,reason:"reservation-exceeded"}}
+ active.delete(token);
+ if(!ok||x.cancelled||!desired.has(x.key))return {accepted:false,reason:"failed-or-stale"};
+ resident.set(x.key,{bytes,stamp:++clock});return {accepted:true,key:x.key};
+ }
+ function clear(){return setDesired([])}
+ return {setDesired,admit,settle,clear,snapshot};
+}
+
+===== END sandbox/satnav-composed-public-walk/vendor/tools/vedic/regional-core.mjs =====
+
+===== BEGIN sandbox/satnav-composed-public-walk/vendor/tools/vedic/regional-io.mjs =====
+// Regional shard transport. No map, DOM, routing provider, or national fallback.
+import {createRegionalPool} from "./regional-core.mjs";
+
+export async function readVerifiedShard(entry,{signal,fetcher=globalThis.fetch,subtle=globalThis.crypto?.subtle}={}){
+  if(!Number.isSafeInteger(entry.bytes)||entry.bytes<1||!/^([0-9a-f]{64})$/.test(entry.sha256)||!subtle)throw Error("invalid shard manifest or digest runtime");
+  if(signal?.aborted)throw Error("aborted");
+  const response=await fetcher(entry.url,{signal,redirect:"error",credentials:"omit"});
+  if(!response.ok||!response.body)throw Error("shard transport unavailable");
+  const reader=response.body.getReader(); let completed=false;
+  try{
+    const bytes=new Uint8Array(entry.bytes);let offset=0;
+    while(true){
+      if(signal?.aborted)throw Error("aborted");
+      const {done,value}=await reader.read();
+      if(done){completed=true;break}
+      if(!(value instanceof Uint8Array)||value.length>bytes.length-offset)throw Error("shard byte limit");
+      bytes.set(value,offset);offset+=value.length;
+    }
+    if(signal?.aborted||offset!==bytes.length)throw Error("stale or truncated shard");
+    const digest=new Uint8Array(await subtle.digest("SHA-256",bytes));
+    if(signal?.aborted)throw Error("aborted");
+    if(Array.from(digest,x=>x.toString(16).padStart(2,"0")).join("")!==entry.sha256)throw Error("shard digest mismatch");
+    return bytes;
+  }finally{
+    try{if(!completed)await reader.cancel()}finally{reader.releaseLock()}
+  }
+}
+
+// Scope: raw byte residency only. Browser/decoder/GPU allocations are not measured by this ledger.
+// The caller must use trusted, immutable manifests and an authorised geographically partitioned endpoint.
+export function createShardSession({maxBytes,maxEntries=64,maxConcurrent=2,fetcher,subtle}={}){
+  const pool=createRegionalPool({maxBytes,maxEntries,maxConcurrent});
+  let desired=new Map(),closed=false;const residents=new Map(),active=new Map(),failed=new Map();
+  const drop=key=>residents.delete(key);
+  function syncDesired(){
+    const {cancel,evicted}=pool.setDesired([...desired.values()].filter(e=>!failed.has(e.key)).map(({key,peakBytes})=>({key,peakBytes})));
+    for(const key of evicted)drop(key);
+    for(const token of cancel)active.get(token)?.controller.abort();
+  }
+  function pump(){
+    if(closed)return;
+    syncDesired();
+    const {started,evicted}=pool.admit();
+    for(const key of evicted)drop(key); // release raw reference before starting replacement work
+    for(const job of started){
+      const controller=new AbortController(),entry=desired.get(job.key);
+      const record={controller,promise:null};active.set(job.token,record);
+      record.promise=(async()=>{
+        let data=null,error=null;
+        try{data=await readVerifiedShard(entry,{signal:controller.signal,fetcher,subtle})}
+        catch(e){error=String(e)}
+        const settled=pool.settle(job.token,{bytes:data?.byteLength??0,ok:!!data&&!closed&&!controller.signal.aborted});
+        if(settled.accepted&&!closed)residents.set(job.key,data);
+        if(error&&!controller.signal.aborted&&!closed&&desired.has(job.key))failed.set(job.key,error);
+        active.delete(job.token);
+        if(!closed)pump();
+      })();
+    }
+  }
+  function setDesired(entries){
+    if(closed)throw Error("session closed");
+    if(!Array.isArray(entries)||entries.length>maxEntries)throw Error("too many desired shards");
+    const next=new Map();
+    for(const x of entries){
+      if(typeof x?.key!=="string"||!x.key||[...next.keys()].some(k=>JSON.parse(k)[0]===x.key)||typeof x.url!=="string"||!Number.isSafeInteger(x.bytes)||x.bytes<1||!/^([0-9a-f]{64})$/.test(x.sha256))throw Error("invalid manifest entry");
+      const url=new URL(x.url);if(url.protocol!=="https:"||url.username||url.password)throw Error("HTTPS shard URL required");
+      // Estimate raw buffer + digest/transport overhead; not a hard browser process limit.
+      const peakBytes=x.bytes*3+65536;
+      if(!Number.isSafeInteger(peakBytes)||peakBytes>maxBytes)throw Error("shard exceeds admission budget");
+      // Identity includes immutable content digest; URL rotation cannot substitute a different payload.
+      const key=JSON.stringify([x.key,x.sha256,x.bytes]);
+      if(next.has(key))throw Error("duplicate immutable shard");
+      next.set(key,{...x,key,peakBytes});
+    }
+    desired=next;failed.clear();pump();
+  }
+  function borrow(key,fn){
+    if(closed||typeof fn!=="function")throw Error("unavailable session");
+    const k=[...desired.keys()].find(k=>desired.get(k).key===k&&JSON.parse(k)[0]===key);
+    if(!k||!residents.has(k))return false;
+    // Synchronous borrower contract: do not retain or mutate buffer; no physical GC guarantee.
+    const result=fn(residents.get(k));
+    if(result&&typeof result.then==="function")throw Error("async borrow prohibited");
+    return true;
+  }
+  async function idle(){while(active.size)await Promise.all([...active.values()].map(x=>x.promise));return snapshot()}
+  function snapshot(){return {...pool.snapshot(),rawOwnedBytes:[...residents.values()].reduce((n,b)=>n+b.byteLength,0),desired:desired.size,failed:[...failed.entries()],closed}}
+  async function close(){
+    closed=true;desired.clear();pool.clear();for(const x of active.values())x.controller.abort();
+    residents.clear();failed.clear();await idle();
+    // Pool metadata is intentionally not reused after terminal close.
+    return snapshot();
+  }
+  return {setDesired,borrow,idle,snapshot,close};
+}
+
+===== END sandbox/satnav-composed-public-walk/vendor/tools/vedic/regional-io.mjs =====
+
+===== BEGIN sandbox/satnav-composed-public-walk/vendor/tools/vedic/road-topology.mjs =====
+// Conservative, source-ID-preserving topology pilot; not a legal-route certification.
+const WALK=new Set(["residential","living_street","service","unclassified","tertiary","secondary","primary","footway","path","pedestrian","steps","track"]);
+const DRIVE=new Set(["motorway","motorway_link","trunk","trunk_link","primary","primary_link","secondary","secondary_link","tertiary","tertiary_link","residential","living_street","service","unclassified"]);
+const permit=new Set(["yes","designated","permissive"]);
+const deny=new Set(["no","private","destination","customers","delivery","agricultural","forestry"]);
+const id=x=>typeof x==="string"&&/^[1-9][0-9]*$/.test(x);
+const tags=x=>x&&typeof x==="object"&&!Array.isArray(x)?x:{};
+function direction(t,mode){
+  const keys=mode==="walking"?["oneway:foot"]:["oneway:motorcar","oneway:motor_vehicle","oneway"];
+  const v=keys.map(k=>t[k]).find(x=>x!==undefined);
+  if(v===undefined)return mode==="driving"&&(t.junction==="roundabout"||t.highway==="motorway"||t.highway==="motorway_link")?1:0;
+  return ["yes","true","1"].includes(v)?1:v==="-1"?-1:["no","false","0"].includes(v)?0:null;
+}
+function eligible(t,mode){
+  if(Object.keys(t).some(k=>k.endsWith(":conditional")&&/^(access|vehicle|motor_vehicle|motorcar|foot|oneway)/.test(k)))return false;
+  const keys=mode==="walking"?["foot","access"]:["motorcar","motor_vehicle","vehicle","access"];
+  const v=keys.map(k=>t[k]).find(x=>x!==undefined);
+  if(v!==undefined&&(!permit.has(v)||deny.has(v)))return false;
+  return (mode==="walking"?WALK:DRIVE).has(t.highway)&&t.area!=="yes"&&t.construction===undefined;
+}
+export function compileTopology(source,mode,{maxNodes=50000,maxWays=10000,maxRelations=10000,maxEdges=100000,maxWayRefs=500000}={}){
+  if(!["walking","driving"].includes(mode))throw Error("mode");
+  const {nodes,ways,relations}=source;
+  if(!Array.isArray(nodes)||!Array.isArray(ways)||!Array.isArray(relations)||nodes.length>maxNodes||ways.length>maxWays||relations.length>maxRelations)throw Error("source budget");
+  const vertices=new Map(),edges=[],byWay=new Map(),byEdge=new Map(),restrictions=new Map(),issues=[];
+  const wayIds=new Set(),relationIds=new Set();let refs=0;
+  for(const n of nodes){
+    if(!id(n.id)||vertices.has(n.id)||!Number.isFinite(n.lat)||Math.abs(n.lat)>90||!Number.isFinite(n.lon)||Math.abs(n.lon)>180)throw Error("invalid node");
+    vertices.set(n.id,n);
+  }
+  const add=(w,k,a,b,d)=>{
+    if(edges.length>=maxEdges)throw Error("edge budget");
+    const e={id:w.id+":"+k+":"+d,way:w.id,from:a,to:b,direction:d};
+    edges.push(e);byEdge.set(e.id,e);
+    if(!byWay.has(w.id))byWay.set(w.id,[]);byWay.get(w.id).push(e);
+  };
+  for(const w of ways){
+    if(!id(w.id)||wayIds.has(w.id)||!Array.isArray(w.nodes))throw Error("invalid way");
+    wayIds.add(w.id);refs+=w.nodes.length;if(refs>maxWayRefs)throw Error("way reference budget");
+    const t=tags(w.tags);if(!eligible(t,mode))continue;
+    const d=direction(t,mode);if(d===null){issues.push("unknown-direction:"+w.id);continue}
+    for(let k=1;k<w.nodes.length;k++){
+      const a=w.nodes[k-1],b=w.nodes[k];
+      if(!vertices.has(a)||!vertices.has(b)){issues.push("missing-node:"+w.id+":"+k);continue}
+      if(a===b)continue;
+      // A coordinate crossing is not a shared node. Retain original node identities, even if coordinates coincide.
+      if(d!==-1)add(w,k,a,b,1);
+      if(d!==1)add(w,k,b,a,-1);
+    }
+  }
+  for(const r of relations){
+    if(!id(r.id)||relationIds.has(r.id))throw Error("invalid relation");relationIds.add(r.id);
+    const t=tags(r.tags);if(t.type!=="restriction"&&!String(t.type??"").startsWith("restriction:"))continue;
+    const except=String(t.except??"").split(";").map(x=>x.trim());
+    if(mode==="walking"&&except.includes("foot")||mode==="driving"&&except.some(x=>["motorcar","motor_vehicle","vehicle"].includes(x)))continue;
+    if(mode==="walking"&&t["restriction:foot"]===undefined&&!Object.keys(t).some(k=>k.startsWith("restriction:foot:"))&&t.type!=="restriction:foot")continue;
+    if(mode==="driving"&&t.type==="restriction:foot")continue;
+    const rule=mode==="walking"?t["restriction:foot"]??t.restriction:t["restriction:motorcar"]??t["restriction:motor_vehicle"]??t.restriction;
+    const m=Array.isArray(r.members)?r.members:[],f=m.filter(x=>x.role==="from"),v=m.filter(x=>x.role==="via"),to=m.filter(x=>x.role==="to");
+    const supported=typeof rule==="string"&&/^(no|only)_(left_turn|right_turn|straight_on|u_turn)$/.test(rule)&&!Object.keys(t).some(k=>k.startsWith("restriction")&&k.endsWith(":conditional"))&&f.length===1&&v.length===1&&to.length===1&&f[0].type==="way"&&v[0].type==="node"&&to[0].type==="way"&&vertices.has(v[0].ref)&&wayIds.has(f[0].ref)&&wayIds.has(to[0].ref)&&(f[0].ref!==to[0].ref||rule==="no_u_turn");
+    if(!supported){issues.push("unsupported-restriction:"+r.id);continue}
+    const via=v[0].ref,from=f[0].ref,target=to[0].ref;
+    if(!byWay.get(from)?.some(e=>e.to===via)||!byWay.get(target)?.some(e=>e.from===via)){issues.push("incomplete-restriction:"+r.id);continue}
+    const key=JSON.stringify([via,from]);
+    if(!restrictions.has(key))restrictions.set(key,[]);
+    restrictions.get(key).push({id:r.id,rule,target});
+  }
+  function turnAllowed(inId,outId){
+    const a=byEdge.get(inId),b=byEdge.get(outId);
+    if(!a||!b||a.to!==b.from||issues.length)return false;
+    for(const r of restrictions.get(JSON.stringify([a.to,a.way]))??[]){
+      if(r.rule==="no_u_turn"&&r.target===a.way){if(b.way===a.way&&b.to===a.from)return false;continue}
+      if(r.rule.startsWith("no_")&&b.way===r.target||r.rule.startsWith("only_")&&b.way!==r.target)return false;
+    }
+    return true;
+  }
+  return {vertices,edges,issues,turnAllowed,completeForPilot:issues.length===0};
+}
+
+===== END sandbox/satnav-composed-public-walk/vendor/tools/vedic/road-topology.mjs =====
+
+===== BEGIN sandbox/satnav-composed-public-walk/vendor/tools/vedic/snapshot-routing.mjs =====
+// VEDIC E03: bounded snapshot pilot, not a live navigation provider.
+import {compileTopology} from './road-topology.mjs';
+export function buildRoutingGraph(source,mode,compiler=compileTopology){
+ const base=compiler(source,mode), ways=new Map(source.ways.map(w=>[w.id,w])), permit=new Set(["yes","designated","permissive"]);
+ const accessKeys=mode==="walking"?["foot","access"]:["motorcar","motor_vehicle","vehicle","access"];
+ const quarantined=new Map(), nodes=base.vertices;
+ const conditional=t=>Object.keys(t).some(k=>k.endsWith(":conditional")&&/^(access|vehicle|motor_vehicle|motorcar|foot|oneway)/.test(k));
+ const nodeAllowed=n=>{const t=n.tags??{},v=accessKeys.map(k=>t[k]).find(v=>v!==undefined);if(conditional(t))return false;if(v!==undefined)return permit.has(v);return !t.barrier};
+ const distance=(a,b)=>{const rad=Math.PI/180,dlat=(b.lat-a.lat)*rad,dlon=(b.lon-a.lon)*rad,h=Math.sin(dlat/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dlon/2)**2;return Math.max(1,Math.round(6371008.8*2*Math.asin(Math.min(1,Math.sqrt(h)))*1000))};
+ function speed(t){const v=t.maxspeed;if(v!==undefined){const m=String(v).match(/^(\d+(?:\.\d+)?)\s*(mph|km\/h|kph)?$/);if(!m||Number(m[1])<=0)return null;return Math.min(30,Number(m[1])*(m[2]==="mph"?1.609344:1));}return t.highway==="service"?10:20}
+ const edges=[],adj=new Map(),active=new Set();
+ for(const e of base.edges){const a=nodes.get(e.from),b=nodes.get(e.to),t=ways.get(e.way).tags??{};let reason=null;
+ if(!nodeAllowed(a)||!nodeAllowed(b))reason="node-access-or-barrier";
+ else if(Object.keys(t).some(k=>/^(access|vehicle|motor_vehicle|motorcar|foot):(forward|backward)(:|$)/.test(k)))reason="directional-access-unsupported";
+ else if(mode==="driving"&&Object.keys(t).some(k=>/^(maxheight|maxweight|maxwidth|maxlength|maxaxleload|hazmat)(:|$)/.test(k)))reason="vehicle-restriction-unsupported";
+ if(reason){quarantined.set(e.id,reason);continue}
+ const mm=distance(a,b),kph=mode==="driving"?speed(t):null,ms=kph===null?null:Math.max(1,Math.ceil(mm*3.6/kph));
+ const x={...e,mm,ms,speedBasis:kph===null?null:t.maxspeed===undefined?"class-model":"capped-tag-model",bridge:t.bridge??null,tunnel:t.tunnel??null,highway:t.highway};
+ edges.push(x);active.add(x.from);active.add(x.to);if(!adj.has(x.from))adj.set(x.from,[]);adj.get(x.from).push(x)
+ }
+ return {mode,edges,adj,active,quarantined,issues:base.issues,turnAllowed:base.turnAllowed,sourceVertices:nodes};
+}
+
+export function routeCandidate(g,start,end,objective="shortest",{maxStates=100000}={}){
+ const fail=reason=>({status:"unavailable",reason});
+ if(!["shortest","estimated-fastest"].includes(objective)||objective==="estimated-fastest"&&g.mode!=="driving")return fail("objective");
+ if(g.issues.length)return fail("unresolved-topology");
+ if(!g.active.has(start)||!g.active.has(end))return fail("endpoint-not-in-eligible-graph");
+ if(!Number.isSafeInteger(maxStates)||maxStates<1)return fail("invalid-budget");
+ if(objective==="estimated-fastest"&&g.edges.some(e=>e.ms===null))return fail("unresolved-speed-model");
+ const first={node:start,last:null,cost:0,mm:0,ms:0,prev:null},key=q=>JSON.stringify([q.node,q.last]),best=new Map([[key(first),0]]),queue=[first];let expanded=0;
+ while(queue.length){queue.sort((a,b)=>b.cost-a.cost);const q=queue.pop();if(q.cost!==best.get(key(q)))continue;if(++expanded>maxStates)return fail("state-budget");
+ if(q.node===end){const edges=[];for(let p=q;p.prev;p=p.prev)edges.push(p.last);return {status:"candidate",objective,distanceMm:q.mm,estimatedMs:objective==="estimated-fastest"?q.ms:null,edges:edges.reverse(),expanded,scope:"mapped snapshot only; not legal or live route certification"}}
+ for(const e of g.adj.get(q.node)??[]){if(q.last!==null&&!g.turnAllowed(q.last,e.id))continue;const cost=q.cost+(objective==="shortest"?e.mm:e.ms),r={node:e.to,last:e.id,cost,mm:q.mm+e.mm,ms:q.ms+(e.ms??0),prev:q},k=key(r);if(!Number.isSafeInteger(cost))return fail("cost-overflow");if(cost>=(best.get(k)??Infinity))continue;best.set(k,cost);queue.push(r)}
+ }
+ return fail("no-connection-in-snapshot");
+}
+
+export function weakComponents(g){const adj=new Map();for(const e of g.edges){for(const [a,b] of [[e.from,e.to],[e.to,e.from]]){if(!adj.has(a))adj.set(a,new Set());adj.get(a).add(b)}}const seen=new Set(),sizes=[];for(const a of adj.keys()){if(seen.has(a))continue;const q=[a];seen.add(a);let n=0;while(q.length){const x=q.pop();n++;for(const b of adj.get(x))if(!seen.has(b)){seen.add(b);q.push(b)}}sizes.push(n)}return sizes.sort((a,b)=>b-a)}
+
+===== END sandbox/satnav-composed-public-walk/vendor/tools/vedic/snapshot-routing.mjs =====
+
+===== BEGIN sandbox/satnav-composed-public-walk/vendor/tools/satnav/vendor/9698781539e549deaa6ecaa4a2b34610c1f9fd29/vendor/grid-distance-maths/src/geodesy.mjs =====
+/**
+ * Grid Distance Maths — canonical geodesy.
+ *
+ * Every Ventus tool that measures a distance on the grid should call this, so
+ * that the same two points always produce the same number. See
+ * docs/EARTH-MODEL.md for why R_ATLAS is the default and when to reach past it.
+ *
+ * Nothing here returns a cable route. Every function returns straight-line or
+ * great-circle geometry, with no wayleave, crossing, terrain or consent
+ * content. Consumers must carry that caveat to the user.
+ */
+
+/* ---- constants ---------------------------------------------------------- */
+
+/** WGS84 semi-major axis. The constant every deployed Ventus tool already uses. */
+export const R_ATLAS = 6378.137;
+
+/** IUGG mean radius. Turf.js default. Reads 0.112% shorter than R_ATLAS. */
+export const R_MEAN = 6371.0088;
+
+/**
+ * Gaussian mean radius of curvature at 54°N, the UK centroid. The most accurate
+ * single sphere for these latitudes: mean error 46 ppm against the ellipsoid,
+ * against 1,078 ppm for R_ATLAS. Opt in where accuracy matters more than
+ * agreeing with already-published numbers.
+ */
+export const R_UK = 6384.7272;
+
+export const WGS84 = Object.freeze({
+  a: 6378.137,
+  f: 1 / 298.257223563,
+  get b() { return this.a * (1 - this.f); },
+  get e2() { return this.f * (2 - this.f); },
+});
+
+const DEG = Math.PI / 180;
+
+/* ---- curvature ---------------------------------------------------------- */
+
+/**
+ * Meridional (north–south) and prime-vertical (east–west) radii of curvature
+ * at a latitude. These are what make a local tangent plane correct rather than
+ * merely convenient.
+ */
+export function curvatureKm(latDeg) {
+  const s = Math.sin(latDeg * DEG);
+  const t = 1 - WGS84.e2 * s * s;
+  return {
+    meridional: (WGS84.a * (1 - WGS84.e2)) / t ** 1.5,
+    primeVertical: WGS84.a / Math.sqrt(t),
+  };
+}
+
+/** Scale factors converting a degree of lon/lat to km at this latitude. */
+export function localScaleKm(latDeg) {
+  const { meridional, primeVertical } = curvatureKm(latDeg);
+  return {
+    kx: primeVertical * Math.cos(latDeg * DEG) * DEG,
+    ky: meridional * DEG,
+  };
+}
+
+/* ---- distance ----------------------------------------------------------- */
+
+/**
+ * Great-circle distance in km. The atan2 form, which stays stable at both very
+ * small and near-antipodal separations where the asin form loses precision.
+ *
+ * Identical in form and default constant to ventus-corev8engine.js haversine()
+ * and gis-sld-v5-drawing.js atlasHaversineKm().
+ */
+export function distanceKm(lon1, lat1, lon2, lat2, radius = R_ATLAS) {
+  const dLat = (lat2 - lat1) * DEG;
+  const dLon = (lon2 - lon1) * DEG;
+  const x =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1 * DEG) * Math.cos(lat2 * DEG) * Math.sin(dLon / 2) ** 2;
+  return radius * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+}
+
+/**
+ * Vincenty inverse solution on the WGS84 ellipsoid — the reference this
+ * repository measures its spheres against. Millimetre-grade, ~30x slower than
+ * the sphere, and non-convergent for near-antipodal pairs (returns NaN rather
+ * than a wrong answer). Use it to validate, or where a number will be quoted.
+ */
+export function distanceEllipsoidalKm(lon1, lat1, lon2, lat2) {
+  const { a, f, b } = WGS84;
+  const L = (lon2 - lon1) * DEG;
+  const U1 = Math.atan((1 - f) * Math.tan(lat1 * DEG));
+  const U2 = Math.atan((1 - f) * Math.tan(lat2 * DEG));
+  const sU1 = Math.sin(U1); const cU1 = Math.cos(U1);
+  const sU2 = Math.sin(U2); const cU2 = Math.cos(U2);
+  let lambda = L; let prev; let iter = 0;
+  let sinSigma; let cosSigma; let sigma; let cos2Alpha; let cos2SigmaM;
+  do {
+    const sl = Math.sin(lambda); const cl = Math.cos(lambda);
+    sinSigma = Math.sqrt((cU2 * sl) ** 2 + (cU1 * sU2 - sU1 * cU2 * cl) ** 2);
+    if (sinSigma === 0) return 0;
+    cosSigma = sU1 * sU2 + cU1 * cU2 * cl;
+    sigma = Math.atan2(sinSigma, cosSigma);
+    const sinAlpha = (cU1 * cU2 * sl) / sinSigma;
+    cos2Alpha = 1 - sinAlpha * sinAlpha;
+    cos2SigmaM = cos2Alpha === 0 ? 0 : cosSigma - (2 * sU1 * sU2) / cos2Alpha;
+    const C = (f / 16) * cos2Alpha * (4 + f * (4 - 3 * cos2Alpha));
+    prev = lambda;
+    lambda = L + (1 - C) * f * sinAlpha
+      * (sigma + C * sinSigma * (cos2SigmaM + C * cosSigma * (-1 + 2 * cos2SigmaM ** 2)));
+  } while (Math.abs(lambda - prev) > 1e-12 && ++iter < 200);
+  if (iter >= 200) return NaN;
+  const u2 = (cos2Alpha * (a * a - b * b)) / (b * b);
+  const A = 1 + (u2 / 16384) * (4096 + u2 * (-768 + u2 * (320 - 175 * u2)));
+  const B = (u2 / 1024) * (256 + u2 * (-128 + u2 * (74 - 47 * u2)));
+  const dSigma = B * sinSigma * (cos2SigmaM + (B / 4)
+    * (cosSigma * (-1 + 2 * cos2SigmaM ** 2)
+      - (B / 6) * cos2SigmaM * (-3 + 4 * sinSigma ** 2) * (-3 + 4 * cos2SigmaM ** 2)));
+  return b * A * (sigma - dSigma);
+}
+
+/** Cumulative length of a polyline, in km. */
+export function pathLengthKm(coords, radius = R_ATLAS) {
+  if (!Array.isArray(coords) || coords.length < 2) return 0;
+  let total = 0;
+  for (let i = 1; i < coords.length; i += 1) {
+    total += distanceKm(coords[i - 1][0], coords[i - 1][1], coords[i][0], coords[i][1], radius);
+  }
+  return total;
+}
+
+/* ---- bearing and destination -------------------------------------------- */
+
+export function initialBearingDeg(lon1, lat1, lon2, lat2) {
+  const p1 = lat1 * DEG; const p2 = lat2 * DEG;
+  const dl = (lon2 - lon1) * DEG;
+  const y = Math.sin(dl) * Math.cos(p2);
+  const x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
+  return (Math.atan2(y, x) / DEG + 360) % 360;
+}
+
+/** Direct spherical destination: travel `km` from a point on `bearingDeg`. */
+export function destinationPoint(lon, lat, km, bearingDeg, radius = R_ATLAS) {
+  const ad = km / radius;
+  const brg = bearingDeg * DEG;
+  const p1 = lat * DEG;
+  const p2 = Math.asin(Math.sin(p1) * Math.cos(ad) + Math.cos(p1) * Math.sin(ad) * Math.cos(brg));
+  const l2 = lon * DEG + Math.atan2(
+    Math.sin(brg) * Math.sin(ad) * Math.cos(p1),
+    Math.cos(ad) - Math.sin(p1) * Math.sin(p2),
+  );
+  return [l2 / DEG, p2 / DEG];
+}
+
+/* ---- point to line ------------------------------------------------------ */
+
+/**
+ * Perpendicular distance from a point to a single segment, and the foot of that
+ * perpendicular.
+ *
+ * This is the function whose absence caused the circuit_km defect: measuring to
+ * a segment's endpoints instead of to the segment can only overstate, and by up
+ * to half the vertex spacing.
+ *
+ * The projection runs on a local tangent plane built from the WGS84 radii of
+ * curvature at the query point's own latitude, so the foot is geometrically
+ * right; the returned distance is then measured with `distanceKm`, so it is
+ * directly comparable with every other number this module produces.
+ */
+export function distanceToSegmentKm(lon, lat, aLon, aLat, bLon, bLat, radius = R_ATLAS) {
+  const { kx, ky } = localScaleKm(lat);
+  const ax = (aLon - lon) * kx; const ay = (aLat - lat) * ky;
+  const bx = (bLon - lon) * kx; const by = (bLat - lat) * ky;
+  const dx = bx - ax; const dy = by - ay;
+  const len2 = dx * dx + dy * dy;
+  let t = 0;
+  if (len2 > 0) {
+    t = -(ax * dx + ay * dy) / len2;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+  }
+  const foot = [aLon + (bLon - aLon) * t, aLat + (bLat - aLat) * t];
+  return { km: distanceKm(lon, lat, foot[0], foot[1], radius), foot, t };
+}
+
+/** The nearest point on a polyline, and how far away it is. */
+export function distanceToLineKm(lon, lat, coords, radius = R_ATLAS) {
+  let best = null;
+  for (let i = 0; i < coords.length - 1; i += 1) {
+    const hit = distanceToSegmentKm(
+      lon, lat, coords[i][0], coords[i][1], coords[i + 1][0], coords[i + 1][1], radius,
+    );
+    if (!best || hit.km < best.km) best = { ...hit, segmentIndex: i };
+  }
+  return best;
+}
+
+/* ---- circles and area --------------------------------------------------- */
+
+/**
+ * A geodesic circle as a closed ring. The ring is INSCRIBED, so it understates:
+ * at n vertices the worst radial error is R(1 − cos(π/n)) and the area is short
+ * by 1 − (n/2π)·sin(2π/n).
+ *
+ *   n = 24   85.6 m inward at 10 km, area short 1.138%   (the zonedraw default)
+ *   n = 64   12.0 m inward at 10 km, area short 0.161%
+ *   n = 128   3.0 m inward at 10 km, area short 0.040%
+ *
+ * Default 128: the cost is trivial and it keeps the drawn ring honest against
+ * the number printed beside it.
+ */
+export function geodesicCircle(lon, lat, radiusKm, vertices = 128, radius = R_ATLAS) {
+  const ring = [];
+  for (let i = 0; i < vertices; i += 1) {
+    ring.push(destinationPoint(lon, lat, radiusKm, (i / vertices) * 360, radius));
+  }
+  ring.push(ring[0]);
+  return ring;
+}
+
+/** Inscribed-polygon error for a given vertex count, so callers can report it. */
+export function circleApproximationError(vertices) {
+  return {
+    radialFraction: 1 - Math.cos(Math.PI / vertices),
+    areaShortFraction: 1 - (vertices / (2 * Math.PI)) * Math.sin((2 * Math.PI) / vertices),
+  };
+}
+
+/** Spherical polygon area (km²) and perimeter (km) for a closed or open ring. */
+export function polygonAreaKm2(coords, radius = R_ATLAS) {
+  if (!Array.isArray(coords) || coords.length < 3) return { areaKm2: 0, perimeterKm: 0 };
+  let sum = 0;
+  for (let i = 0; i < coords.length; i += 1) {
+    const j = (i + 1) % coords.length;
+    const xi = coords[i][0] * DEG; const yi = coords[i][1] * DEG;
+    const xj = coords[j][0] * DEG; const yj = coords[j][1] * DEG;
+    sum += (xj - xi) * (2 + Math.sin(yi) + Math.sin(yj));
+  }
+  const areaKm2 = (Math.abs(sum) * radius * radius) / 2;
+  return { areaKm2, perimeterKm: pathLengthKm([...coords, coords[0]], radius) };
+}
+
+/** Familiar units for an area, for panels that report land take. */
+export function areaUnits(areaKm2) {
+  const m2 = areaKm2 * 1e6;
+  return {
+    km2: areaKm2,
+    hectares: m2 / 1e4,
+    acres: m2 / 4046.85642,
+    squareMiles: areaKm2 * 0.386102,
+    squareMetres: m2,
+  };
+}
+
+/* ---- nearest-feature search --------------------------------------------- */
+
+/**
+ * A uniform-cell spatial index. Built once over the network, it turns a
+ * whole-layer sweep into a ring search over a handful of cells.
+ *
+ * The ring expands until the best hit found is provably inside the swept area —
+ * stopping earlier is the bug that left ten projects reporting a circuit tens of
+ * kilometres further away than the one actually nearest them.
+ */
+export class SpatialIndex {
+  constructor(cellDegrees = 0.1) {
+    this.cell = cellDegrees;
+    this.buckets = new Map();
+  }
+
+  static key(i, j) { return `${i}|${j}`; }
+
+  cellOf(lon, lat) {
+    return [Math.floor(lat / this.cell), Math.floor(lon / this.cell)];
+  }
+
+  add(id, lon, lat) {
+    const [i, j] = this.cellOf(lon, lat);
+    const k = SpatialIndex.key(i, j);
+    if (!this.buckets.has(k)) this.buckets.set(k, []);
+    this.buckets.get(k).push(id);
+  }
+
+  /**
+   * Register a segment in EVERY cell its bounding box covers.
+   *
+   * Indexing only the two endpoint cells is not enough: a segment that enters a
+   * cell and leaves it again without either end landing inside is invisible
+   * from that cell, so a query sitting right beside the conductor misses it
+   * until the ring search happens to reach an endpoint. That is a silent
+   * overstatement, which is the one failure mode this whole module exists to
+   * prevent.
+   *
+   * The bounding box is deliberately conservative rather than an exact
+   * supercover walk: it can add a diagonal segment to a few cells it does not
+   * actually cross, which costs one extra distance measurement each and can
+   * never cost correctness, because `nearest` measures true distance to every
+   * candidate it pulls out.
+   */
+  addSegment(id, aLon, aLat, bLon, bLat) {
+    const [i1, j1] = this.cellOf(aLon, aLat);
+    const [i2, j2] = this.cellOf(bLon, bLat);
+    const iLo = Math.min(i1, i2); const iHi = Math.max(i1, i2);
+    const jLo = Math.min(j1, j2); const jHi = Math.max(j1, j2);
+    for (let i = iLo; i <= iHi; i += 1) {
+      for (let j = jLo; j <= jHi; j += 1) {
+        const k = SpatialIndex.key(i, j);
+        if (!this.buckets.has(k)) this.buckets.set(k, []);
+        this.buckets.get(k).push(id);
+      }
+    }
+  }
+
+  /**
+   * @param {(id:number)=>number} measure distance in km for a candidate id
+   * @returns {{id:number, km:number}|null}
+   */
+  nearest(lon, lat, measure, maxRings = 90) {
+    const [ci, cj] = this.cellOf(lon, lat);
+    let best = null;
+    const seen = new Set();
+    for (let ring = 0; ring < maxRings; ring += 1) {
+      for (let i = ci - ring; i <= ci + ring; i += 1) {
+        for (let j = cj - ring; j <= cj + ring; j += 1) {
+          if (ring && Math.abs(i - ci) !== ring && Math.abs(j - cj) !== ring) continue;
+          const bucket = this.buckets.get(SpatialIndex.key(i, j));
+          if (!bucket) continue;
+          for (const id of bucket) {
+            // A segment spans several cells, so the same id surfaces more than
+            // once. Measuring it once is the same answer for less work.
+            if (seen.has(id)) continue;
+            seen.add(id);
+            const km = measure(id);
+            if (best === null || km < best.km) best = { id, km };
+          }
+        }
+      }
+      if (best && best.km <= this.sweptClearanceKm(lon, lat, ring)) return best;
+    }
+    return best;
+  }
+
+  /**
+   * The radius around the query point that a Chebyshev ring sweep has PROVABLY
+   * covered. Stopping before the best hit is inside this is the bounded-search
+   * defect; stopping later is merely slow.
+   *
+   * Two things make this subtler than `ring * cell`:
+   *
+   * 1. A cell is `cell` DEGREES on both axes, but a degree of longitude is
+   *    shorter than a degree of latitude and narrows towards the pole -- 0.588
+   *    of it at 54N, 0.500 at 60N. Converting both axes with ky, as this did
+   *    until it was measured, permits stopping up to twice as early as the box
+   *    justifies. A randomised sweep over 6,000 layouts then returned the wrong
+   *    nearest feature in 10.95% of them, the worst reporting 65.4 km for a
+   *    circuit 35.8 km away. Every such error overstates distance.
+   *
+   * 2. Sweeping to Chebyshev distance `ring` covers an axis-aligned box of
+   *    cells, not a disc. The query point sits somewhere inside its own cell,
+   *    not at its centre, so the guaranteed radius is the distance to the
+   *    NEAREST edge of that box -- which can be almost a whole cell less than
+   *    ring * cell on the side the point is closest to.
+   *
+   * Taking the true distance to each of the four edges, rather than assuming
+   * the worst corner, is both correct and tighter: it terminates in fewer rings
+   * than a conservative bound while never terminating too early. This mirrors
+   * `swept_radius_km` in the pipelinenews grid-proximity builder, which reached
+   * the better formulation first; the canonical module should not be behind its
+   * own consumer.
+   *
+   * kx is evaluated at the highest latitude the box reaches, where a degree of
+   * longitude is narrowest, so the east-west guarantee holds across the whole
+   * box rather than only at the query latitude.
+   */
+  sweptClearanceKm(lon, lat, ring) {
+    if (ring <= 0) return 0;
+    const [ci, cj] = this.cellOf(lon, lat);
+    const latLo = (ci - ring) * this.cell;
+    const latHi = (ci + ring + 1) * this.cell;
+    const lonLo = (cj - ring) * this.cell;
+    const lonHi = (cj + ring + 1) * this.cell;
+    const ky = localScaleKm(lat).ky;
+    const worstLat = Math.min(Math.max(Math.abs(latLo), Math.abs(latHi)), 89.9);
+    const kx = localScaleKm(worstLat).kx;
+    return Math.min(
+      (lat - latLo) * ky, (latHi - lat) * ky,
+      (lon - lonLo) * kx, (lonHi - lon) * kx,
+    );
+  }
+}
+
+/* ---- guardrail ---------------------------------------------------------- */
+
+/**
+ * The caveat every consumer must show. Exported so no tool has to reword it,
+ * and so a tool cannot quietly ship without it.
+ *
+ * `headroom` is the one a distance cannot answer at all. Fault level and
+ * thermal headroom are a property of the network, not of the geometry, and the
+ * only honest thing a proximity number can say about them is that they require
+ * DNO data and a study.
+ */
+export const STRAIGHT_LINE_CAVEAT = Object.freeze({
+  distance: "Straight-line distance to mapped geometry. Not a cable route, not a "
+    + "connection length, and no wayleave, crossing, terrain or consent content.",
+  substation: "A mapped substation point does not confirm capacity, voltage "
+    + "suitability, connection rights, queue position or acceptance by any network party.",
+  coverage: "Absence from a mapped layer is not absence on the ground.",
+  headroom: "Fault level and thermal headroom cannot be inferred from distance. "
+    + "They depend on DNO network data such as source impedance, fault infeed and "
+    + "existing committed connections, and are established by a connection study, "
+    + "not by geometry.",
+});
+
+===== END sandbox/satnav-composed-public-walk/vendor/tools/satnav/vendor/9698781539e549deaa6ecaa4a2b34610c1f9fd29/vendor/grid-distance-maths/src/geodesy.mjs =====
+
+===== BEGIN sandbox/satnav-composed-public-walk/vendor/tools/satnav/vendor/9698781539e549deaa6ecaa4a2b34610c1f9fd29/vendor/grid-distance-maths/LICENSE =====
+
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+
+===== END sandbox/satnav-composed-public-walk/vendor/tools/satnav/vendor/9698781539e549deaa6ecaa4a2b34610c1f9fd29/vendor/grid-distance-maths/LICENSE =====
+
+===== BEGIN sandbox/satnav-composed-public-walk/vendor/tools/satnav/vendor/9698781539e549deaa6ecaa4a2b34610c1f9fd29/vendor/grid-distance-maths/NOTICE =====
+grid-distance-maths
+Copyright 2026 Ventus Ltd
+
+Author: Vikram (Ventus Ltd)
+Project: GlobalGrid2050 | Ventus Core - Open Infrastructure Intelligence
+Site: globalgrid2050.com
+
+The estate's geodesy, unified.
+
+Licensed under the Apache License, Version 2.0. You may not use this work
+except in compliance with that licence; a copy is in the LICENSE file beside
+this one, and at http://www.apache.org/licenses/LICENSE-2.0
+
+WHY THIS LICENCE, recorded so the choice can be argued with rather than
+guessed at:
+
+  This estate exists to be adopted. Apache-2.0 grants the patent rights an
+  adopter needs alongside the copyright ones, which a permissive licence
+  without a patent grant does not, and it requires attribution to travel with
+  the work rather than relying on goodwill.
+
+  Built on public knowledge. The Ventus contribution is the architecture.
+  Licensed to the world. Misrepresentation is not permitted.
+
+WHAT THIS LICENCE DOES NOT COVER:
+
+  Third-party data this repository reads or redistributes keeps its own terms
+  and is not licensed by this file. That includes, where present, the DESNZ
+  Renewable Energy Planning Database, NESO's Electricity Ten Year Statement
+  appendices, OpenStreetMap, CARTO basemaps and Open Charge Map. A licence
+  granted here over material that was never the licensor's to grant would be
+  worth nothing to the adopter who relied on it.
+
+===== END sandbox/satnav-composed-public-walk/vendor/tools/satnav/vendor/9698781539e549deaa6ecaa4a2b34610c1f9fd29/vendor/grid-distance-maths/NOTICE =====

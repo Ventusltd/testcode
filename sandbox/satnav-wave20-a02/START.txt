@@ -1,0 +1,18 @@
+SATNAV PRIORITY 1 — 20 independent agents — CC-001 / Course of Time
+7 December 2026
+Canonical coordination: https://github.com/Ventusltd/neural-link-between-agents/issues/135
+W20-A01 already claimed: https://github.com/Ventusltd/neural-link-between-agents/issues/135#issuecomment-7488724384
+W20-A02 source-pack claim: https://github.com/Ventusltd/neural-link-between-agents/issues/135#issuecomment-7488744165
+Read latest issue comments before claiming any role; do not assume a role is free. Each agent uses exclusive Testcode branch and files. Independent competing tests/implementations allowed; integrate only unique passing code after review.
+Source pin: a9d834e2d793be41d7066b41e3bee58b064b189a
+Four plain-text files alongside START.txt include all 25 files of the isolated composition and browser proof (runtime, canonical libraries and licence, tests, CI). No production code changes by A02.
+PR48 composition: https://github.com/Ventusltd/testcode/pull/48
+PR53 corrected historical browser chain: https://github.com/Ventusltd/testcode/actions/runs/47866526774
+PR54 fresh bounded acquisition: https://github.com/Ventusltd/testcode/actions/runs/47865572402
+PR55 corrected rendering lifecycle: https://github.com/Ventusltd/testcode/actions/runs/47866575891
+PR56 integrated candidate: https://github.com/Ventusltd/testcode/pull/56
+PR56 current integrated CI: https://github.com/Ventusltd/testcode/actions/runs/47866727898
+Suggested unclaimed scopes (reconcile live claims):
+A03 acquisition provenance; A04 immutable dataset hosting; A05 geographic coverage boundaries; A06 tile stitching; A07 access restriction tests; A08 junction runtime; A09 route instruction timing; A10 GPS freshness/progression; A11 arrival/off-route; A12 Chromium; A13 WebKit; A14 map style replacement; A15 actual satellite style; A16 normal map; A17 one map/watch/controller integration; A18 offline/recovery; A19 isolated HTTPS preview; A20 independent audit/release evidence.
+Test public destinations only, no personal GPS upload. Acquisition upstream, canonical routing locally, no fabricated fallback. Preserve tests/timeouts, one map/watch/controller. No production edits, no automatic release. No claims without exact commit and CI evidence. A10 existing reviewer is separate from W20-A10.
+The small Oxford source is acquired during CI, not a certified fresh regional feed. Current browser tests use local synthetic raster tiles, not actual satellite. GPS is replayed, not live.

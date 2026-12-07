@@ -1,0 +1,468 @@
+SATNAV W20-A02 SOURCE PACK / PART 3 — real-road, GPS, junction and actual browser tests
+SOURCE COMMIT a9d834e2d793be41d7066b41e3bee58b064b189a
+
+===== BEGIN sandbox/satnav-composed-public-walk/chatgpt-junction-proof.mjs =====
+// CC-001 / Course of Time: independent junction-aware proof, no production authority.
+// Execute with SNAPSHOT_FILE and COMPOSE_ROOT pointing to the pinned composition checkout.
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+
+export function junctionInstructions(graph, edgeIds, maths) {
+  const byId = new Map(graph.edges.map(e=>[e.id,e]));
+  const fail = reason => ({status:'unavailable',reason,maneuvers:[]});
+  if(graph.issues.length || !edgeIds.length) return fail('invalid graph or route');
+  const edges=edgeIds.map(id=>byId.get(id));
+  if(edges.some(e=>!e)) return fail('unknown edge');
+  const point=id=>{const n=graph.sourceVertices.get(id);return [n.lon,n.lat]};
+  let totalMm=0;
+  const maneuvers=[];
+  for(let i=0;i<edges.length;i++){
+    const e=edges[i], a=point(e.from), b=point(e.to);
+    if(i){
+      const prev=edges[i-1];
+      if(prev.to!==e.from || !graph.turnAllowed(prev.id,e.id)) return fail('invalid chain');
+      const options=new Set((graph.adj.get(e.from)||[])
+        .filter(x=>x.to!==prev.from && graph.turnAllowed(prev.id,x.id))
+        .map(x=>x.to));
+      const x=maths.initialBearingDeg(...point(prev.from),...a);
+      const y=maths.initialBearingDeg(...a,...b);
+      const delta=((y-x+540)%360)-180;
+      if(!Number.isFinite(delta)||Math.abs(delta)>=150) return fail('unsupported reversal');
+      // A curve on a single connected road is not a junction instruction.
+      if(options.size>1 && Math.abs(delta)>25)
+        maneuvers.push({index:i,node:e.from,instruction:delta>0?'Turn right':'Turn left',distanceFromStartMm:totalMm});
+    }
+    const mm=Math.round(maths.distanceKm(...a,...b)*1e6);
+    if(!Number.isSafeInteger(mm)||mm<=0||!Number.isSafeInteger(totalMm+mm))return fail('invalid distance');
+    totalMm+=mm;
+  }
+  return {status:'candidate',totalMm,maneuvers:maneuvers.map(x=>({...x,remainingMm:totalMm-x.distanceFromStartMm}))};
+}
+
+if(process.env.SNAPSHOT_FILE){
+ const root=resolve(process.env.COMPOSE_ROOT||'.');
+ const load=p=>import(pathToFileURL(resolve(root,p)).href);
+ const {buildRoutingGraph,routeCandidate}=await load('vendor/tools/vedic/snapshot-routing.mjs');
+ const {snapshot}=await load('vendor/tools/satnav/regional/vedic-snapshot-provider.mjs');
+ const maths=await load('vendor/tools/satnav/vendor/9698781539e549deaa6ecaa4a2b34610c1f9fd29/vendor/grid-distance-maths/src/geodesy.mjs');
+ const source=JSON.parse(readFileSync(process.env.SNAPSHOT_FILE,'utf8'));
+ const graph=buildRoutingGraph(source,'walking');
+ const inside=id=>{const n=graph.sourceVertices.get(id);return n.lon>=snapshot.bbox[0]&&n.lon<=snapshot.bbox[2]&&n.lat>=snapshot.bbox[1]&&n.lat<=snapshot.bbox[3]};
+ test('real archived road junction: calculated shortest path, source identity and distance',()=>{
+   assert.equal(graph.issues.length,0);
+   const byId=new Map(graph.edges.map(e=>[e.id,e]));
+   let proof=null, attempts=0;
+   outer:for(const incoming of graph.edges){
+     if(!inside(incoming.from)||!inside(incoming.to))continue;
+     const options=(graph.adj.get(incoming.to)||[]).filter(e=>e.to!==incoming.from&&inside(e.to)&&graph.turnAllowed(incoming.id,e.id));
+     if(new Set(options.map(e=>e.to)).size<2)continue;
+     for(const outgoing of options){
+       const candidate=junctionInstructions(graph,[incoming.id,outgoing.id],maths);
+       if(!candidate.maneuvers.length)continue;
+       if(++attempts>250)break outer;
+       const routed=routeCandidate(graph,incoming.from,outgoing.to,'shortest',{maxStates:20000});
+       if(routed.status!=='candidate'||!routed.edges.every(id=>{const e=byId.get(id);return inside(e.from)&&inside(e.to)}))continue;
+       const result=junctionInstructions(graph,routed.edges,maths);
+       if(result.status!=='candidate'||!result.maneuvers.length)continue;
+       const reverse=routeCandidate(graph,outgoing.to,incoming.from,'shortest',{maxStates:20000});
+       if(reverse.status!=='candidate'||!reverse.edges.every(id=>{const e=byId.get(id);return inside(e.from)&&inside(e.to)}))continue;
+       const back=junctionInstructions(graph,reverse.edges,maths);
+       if(back.status!=='candidate')continue;
+       const turns=new Set([...result.maneuvers,...back.maneuvers].map(m=>m.instruction));
+       if(turns.has('Turn left')&&turns.has('Turn right')){proof={result,back};break outer;}
+     }
+   }
+   assert.ok(proof,'no real-road shortest-route pair proving both turn directions in reviewed boundary');
+   for(const r of [proof.result,proof.back])for(const m of r.maneuvers){
+     assert.ok(graph.active.has(m.node));assert.ok(m.remainingMm>0);assert.equal(m.remainingMm,r.totalMm-m.distanceFromStartMm);
+   }
+   console.log('real-road junction proof',JSON.stringify(proof));
+ });
+ test('synthetic bend, restricted branch, disconnected chain and two true turns',()=>{
+   const nodes=[[1,0,0],[2,0,.001],[3,.001,.001],[4,.001,.002],[5,-.001,.001],[6,.002,.001]];
+   const g=buildRoutingGraph({nodes:nodes.map(([id,lon,lat])=>({id:String(id),lon,lat,tags:{}})),
+     ways:[{id:'101',nodes:['1','2','3','4'],tags:{highway:'residential'}},
+       {id:'102',nodes:['2','5'],tags:{highway:'footway'}},
+       {id:'103',nodes:['3','6'],tags:{highway:'footway'}},
+       {id:'104',nodes:['1','5'],tags:{highway:'footway',access:'private'}}],relations:[]},'walking');
+   const edge=(a,b)=>g.edges.find(e=>e.from===a&&e.to===b).id;
+   const chain=[edge('1','2'),edge('2','3'),edge('3','4')];
+   const plan=junctionInstructions(g,chain,maths);
+   assert.deepEqual(plan.maneuvers.map(m=>m.instruction),['Turn right','Turn left']);
+   assert.ok(!g.edges.some(e=>e.way==='104'));
+   assert.equal(junctionInstructions(g,[chain[0],chain[2]],maths).status,'unavailable');
+   const bend={...g,adj:new Map(g.adj)};
+   bend.adj.set('2',g.adj.get('2').filter(e=>e.to!=='5'));
+   assert.deepEqual(junctionInstructions(bend,chain,maths).maneuvers.map(m=>m.instruction),['Turn left']);
+ });
+}else if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
+ throw Error('SNAPSHOT_FILE required for executable proof');
+}
+
+===== END sandbox/satnav-composed-public-walk/chatgpt-junction-proof.mjs =====
+
+===== BEGIN sandbox/satnav-composed-public-walk/integration.test.mjs =====
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {webcrypto} from 'node:crypto';
+import {createPublicWalk,nextTurn} from './compose.mjs';
+import {attachRouteLayer} from './map-adapter.mjs';
+import {snapshot} from './vendor/tools/satnav/regional/vedic-snapshot-provider.mjs';
+import {buildRoutingGraph} from './vendor/tools/vedic/snapshot-routing.mjs';
+const raw=readFileSync(process.env.SNAPSHOT_FILE);
+const data=JSON.parse(raw);
+const graph=buildRoutingGraph(data,'walking');
+const publicKinds=new Set(['residential','footway','pedestrian','living_street','unclassified']);
+const inside=p=>p[0]>=snapshot.bbox[0]&&p[0]<=snapshot.bbox[2]&&p[1]>=snapshot.bbox[1]&&p[1]<=snapshot.bbox[3];
+const point=id=>{const n=graph.sourceVertices.get(id);return [n.lon,n.lat]};
+const fix=(p,t=10000)=>({longitude:p[0],latitude:p[1],accuracyM:3,timestampMs:t});
+test('canonical turn sign and U-turn unavailable',()=>{
+ assert.equal(nextTurn([[0,0],[0,0.001],[0.001,0.001]],0).label,'Turn right');
+ assert.equal(nextTurn([[0,0],[0,0.001],[-0.001,0.001]],0).label,'Turn left');
+ assert.equal(nextTurn([[0,0],[0,0.001],[0,0]],0).label,null);
+ assert.equal(nextTurn([[0,0],[0,0.001],[0,0.002]],0).label,'Continue straight');
+});
+test('verified historical real-road graph -> route -> GPS follower -> A08 presentation',async()=>{
+ let reads=0;
+ const walk=createPublicWalk({subtle:webcrypto.subtle,fetcher:async(url,opts)=>{
+  assert.equal(url,snapshot.url);assert.equal(opts.credentials,'omit');assert.equal(opts.body,undefined);
+  reads++;return new Response(raw);
+ }});
+ assert.equal((await walk.plan([0,0],[0,1])).status,'unavailable');assert.equal(reads,0);
+ let result=null;
+ for(const e of graph.edges){
+   if(!publicKinds.has(e.highway))continue;
+   const p=point(e.from),q=point(e.to);
+   if(!inside(p)||!inside(q))continue;
+   const candidate=await walk.plan(p,q);
+   if(candidate.status==='waiting-gps'){
+     const s=walk.observe(fix(p),10000);
+     if(s.status==='tracking'&&s.remainingM>5&&s.nextInstruction){result={p,q,candidate,s};break;}
+   }
+ }
+ assert.ok(result,'no suitable public-road fixture');assert.equal(reads,1,'reuse verified graph');
+ const {p,q,candidate,s}=result;
+ const end=walk.observe(fix(q),10000);
+ assert.equal(end.status,'tracking');assert.ok(end.remainingM<s.remainingM);
+ assert.ok(end.remainingM<1);
+ assert.match(s.text,/remaining/);assert.equal(candidate.graphRevision,snapshot.sha256);
+ assert.equal(walk.observe(fix(p,0),20000).status,'unavailable');
+ assert.equal(walk.observe({...fix(p),accuracyM:100},10000).status,'unavailable');
+ assert.equal(walk.observe(fix([0,0]),10000).status,'unavailable');
+ assert.equal(walk.stop().geometry,null);assert.equal(walk.observe(fix(p),10000).status,'unavailable');
+ writeFileSync('route-fixture.json',JSON.stringify({geometry:candidate.geometry,start:p,end:q,graphRevision:candidate.graphRevision}));
+});
+test('corrupt archive cannot create navigation',async()=>{
+ const walk=createPublicWalk({subtle:webcrypto.subtle,fetcher:async()=>new Response(new Uint8Array(raw.length))});
+ const e=graph.edges.find(e=>inside(point(e.from))&&inside(point(e.to)));
+ assert.ok(e);
+ const r=await walk.plan(point(e.from),point(e.to));
+ assert.equal(r.status,'unavailable');assert.match(r.reason,/digest mismatch/);
+});
+test('same route survives two style reloads and clears on unavailable',()=>{
+ let sources=new Map(),layers=new Map(),listener;
+ const map={isStyleLoaded:()=>true,on:(n,f)=>{listener=f},off:()=>{},getSource:id=>sources.get(id),getLayer:id=>layers.get(id),addSource:(id,x)=>sources.set(id,{data:x.data,setData(v){this.data=v}}),addLayer:x=>layers.set(x.id,x),removeLayer:id=>layers.delete(id),removeSource:id=>sources.delete(id)};
+ const adapter=attachRouteLayer(map),geometry={type:'LineString',coordinates:[[0,0],[0,0.001]]};
+ adapter.update(geometry);
+ for(let i=0;i<2;i++){sources.clear();layers.clear();listener();assert.deepEqual([...sources.values()][0].data.geometry,geometry);assert.equal(layers.size,1)}
+ adapter.update(null);assert.equal([...sources.values()][0].data.features.length,0);
+ adapter.dispose();assert.equal(sources.size,0);
+});
+
+===== END sandbox/satnav-composed-public-walk/integration.test.mjs =====
+
+===== BEGIN sandbox/satnav-composed-public-walk/fresh-road/fresh.test.mjs =====
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {readFileSync} from 'node:fs';
+import {createHash,webcrypto} from 'node:crypto';
+import {createPublicWalk} from '../compose.mjs';
+import {snapshot,selectNode} from '../vendor/tools/satnav/regional/vedic-snapshot-provider.mjs';
+import {buildRoutingGraph,routeCandidate} from '../vendor/tools/vedic/snapshot-routing.mjs';
+import * as maths from '../vendor/tools/satnav/vendor/9698781539e549deaa6ecaa4a2b34610c1f9fd29/vendor/grid-distance-maths/src/geodesy.mjs';
+const sha=b=>createHash('sha256').update(b).digest('hex');
+const raw=readFileSync(process.env.SNAPSHOT_FILE);
+const bbox=process.env.RECEIPT_FILE?JSON.parse(readFileSync(process.env.RECEIPT_FILE)).bbox:snapshot.bbox;
+const entry={url:'https://example.invalid/immutable/'+sha(raw)+'/topology.json',bytes:raw.length,sha256:sha(raw),bbox,attribution:'OpenStreetMap contributors · ODbL 1.0'};
+if(process.env.RECEIPT_FILE){
+ const receipt=JSON.parse(readFileSync(process.env.RECEIPT_FILE));
+ const xml=readFileSync(process.env.RAW_OSM_FILE);
+ assert.equal(receipt.status,'acquired');assert.equal(receipt.source_sha256,sha(xml));
+ assert.equal(receipt.source_bytes,xml.length);assert.equal(receipt.topology_sha256,entry.sha256);
+ assert.equal(receipt.topology_bytes,raw.length);assert.equal(receipt.licence,'ODbL-1.0');
+ assert.ok(Date.now()-Date.parse(receipt.acquired_utc)<3600000 && Date.now()>=Date.parse(receipt.acquired_utc));
+ const data=JSON.parse(raw);for(const key of ['nodes','ways','relations'])assert.equal(receipt.counts[key],data[key].length);
+}else assert.equal(entry.sha256,snapshot.sha256);
+const graph=buildRoutingGraph(JSON.parse(raw),'walking');
+const point=id=>{const n=graph.sourceVertices.get(id);return [n.lon,n.lat]};
+const fix=(p,t)=>({longitude:p[0],latitude:p[1],accuracyM:3,timestampMs:t});
+const fetcher=async(url,opts)=>{assert.equal(url,entry.url);assert.equal(opts.credentials,'omit');assert.equal(opts.body,undefined);return new Response(raw)};
+test('trusted manifest, real public multi-edge route, GPS progression',async()=>{
+ assert.equal(graph.issues.length,0);
+ const walk=createPublicWalk({entry,fetcher,subtle:webcrypto.subtle});
+ assert.equal((await walk.plan([0,0],[0,1])).status,'unavailable');
+ const inside=p=>p[0]>=bbox[0]&&p[0]<=bbox[2]&&p[1]>=bbox[1]&&p[1]<=bbox[3];
+ const kinds=new Set(['residential','footway','pedestrian','living_street','unclassified']);
+ let proof=null, attempts=0;
+ outer:for(const e of graph.edges){
+   if(!kinds.has(e.highway)||!inside(point(e.from))||!inside(point(e.to)))continue;
+   for(const f of graph.adj.get(e.to)||[]){
+     if(f.to===e.from||!kinds.has(f.highway)||!inside(point(f.to)))continue;
+     const a=point(e.from),b=point(f.to);
+     if(selectNode(graph,a,maths,bbox)?.id!==e.from||selectNode(graph,b,maths,bbox)?.id!==f.to)continue;
+     if(++attempts>200)break outer;
+     const candidate=await walk.plan(a,b);
+     if(candidate.status!=='waiting-gps'||candidate.geometry.coordinates.length<3)continue;
+     const start=walk.observe(fix(a,10000),10000),end=walk.observe(fix(b,20000),20000);
+     if(start.status==='tracking'&&end.status==='tracking'&&start.remainingM>10&&end.remainingM<1){proof={candidate,start,end,a};break outer;}
+   }
+ }
+ assert.ok(proof,'no eligible multi-edge public-road replay');
+ assert.equal(proof.candidate.graphRevision,entry.sha256);
+ assert.equal(walk.observe(fix(proof.a,0),20000).status,'unavailable');
+ assert.equal(walk.observe({...fix(proof.a,20000),accuracyM:100},20000).status,'unavailable');
+ assert.equal(walk.stop().geometry,null);
+ console.log(JSON.stringify({source:process.env.RECEIPT_FILE?'fresh upstream':'historical control',graphRevision:entry.sha256,edges:graph.edges.length,routeVertices:proof.candidate.geometry.coordinates.length,startM:proof.start.remainingM,endM:proof.end.remainingM}));
+});
+test('invalid manifest and corrupted topology fail closed',async()=>{
+ assert.throws(()=>createPublicWalk({entry:{...entry,url:'http://example.invalid'},fetcher,subtle:webcrypto.subtle}));
+ assert.throws(()=>createPublicWalk({entry:{...entry,bytes:9*1024*1024},fetcher,subtle:webcrypto.subtle}));
+ const walk=createPublicWalk({entry,fetcher:async()=>new Response(new Uint8Array(raw.length)),subtle:webcrypto.subtle});
+ const e=graph.edges.find(e=>[point(e.from),point(e.to)].every(p=>p[0]>=bbox[0]&&p[0]<=bbox[2]&&p[1]>=bbox[1]&&p[1]<=bbox[3]));
+ assert.ok(e);assert.match((await walk.plan(point(e.from),point(e.to))).reason,/digest mismatch/);
+});
+
+===== END sandbox/satnav-composed-public-walk/fresh-road/fresh.test.mjs =====
+
+===== BEGIN sandbox/satnav-composed-public-walk/fresh-road/map-lifecycle.test.mjs =====
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {attachRouteLayer} from '../map-adapter.mjs';
+test('source busy must not drop latest route or clear; style replacement retries once',()=>{
+ let loaded=true,src=null,layer=null,writes=0;
+ const listeners=new Map();
+ const map={isStyleLoaded:()=>loaded,getSource:()=>src,getLayer:()=>layer,
+  addSource:(id,x)=>{src={data:x.data,setData(v){writes++;this.data=v}};loaded=false},
+  addLayer:(id)=>{layer=id},removeSource:()=>{src=null},removeLayer:()=>{layer=null},
+  on:(n,f)=>listeners.set(n,f),off:(n,f)=>{assert.equal(listeners.get(n),f);listeners.delete(n)}};
+ const a=attachRouteLayer(map);
+ assert.equal(loaded,false);
+ const geometry={type:'LineString',coordinates:[[0,0],[0.001,0]]};
+ a.update(geometry);assert.deepEqual(src.data.geometry,geometry);
+ a.update(null);assert.equal(src.data.features.length,0);
+ a.update(geometry);const previousWrites=writes;
+ loaded=true;listeners.get('idle')();assert.equal(writes,previousWrites);
+ src=null;layer=null;loaded=false;listeners.get('style.load')();
+ assert.equal(src,null);loaded=true;listeners.get('idle')();
+ assert.deepEqual(src.data.geometry,geometry);assert.ok(layer);
+ loaded=true;listeners.get('idle')();assert.equal(writes,previousWrites);
+ a.dispose();assert.equal(listeners.size,0);assert.equal(src,null);
+ a.update(geometry);assert.equal(src,null);
+});
+
+===== END sandbox/satnav-composed-public-walk/fresh-road/map-lifecycle.test.mjs =====
+
+===== BEGIN sandbox/satnav-map-browser-proof/browser.mjs =====
+// Real MapLibre lifecycle test; fictional geometry only. No new navigator or GPS.
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {createRequire} from 'node:module';
+import {dirname,join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {chromium,webkit} from 'playwright';
+
+const root=dirname(fileURLToPath(import.meta.url));
+const require=createRequire(import.meta.url);
+const library=dirname(require.resolve('maplibre-gl/dist/maplibre-gl.js'));
+const adapter=join(root,'../satnav-composed-public-walk/map-adapter.mjs');
+const tile=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64');
+const html=`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/maplibre-gl.css"><style>html,body,#map{margin:0;width:100%;height:100%}</style></head><body><div id="map"></div><script src="/maplibre-gl.js"></script><script type="module">
+import {attachRouteLayer} from '/map-adapter.mjs';
+const geometry={type:'LineString',coordinates:[[-0.002,0],[0,0],[0.002,0]]};
+const vector={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#dedede'}}]};
+const raster={version:8,sources:{fixture:{type:'raster',tiles:[location.origin+'/tile/{z}/{x}/{y}.png'],tileSize:256}},layers:[{id:'background',type:'background',paint:{'background-color':'#333333'}},{id:'fixture',type:'raster',source:'fixture'}]};
+const map=new maplibregl.Map({container:'map',style:vector,center:[0,0],zoom:14,attributionControl:false,fadeDuration:0});
+const errors=[];map.on('error',e=>errors.push(String(e.error??e)));
+window.proof={map,geometry,errors,ready:false,styles:[vector,raster]};
+map.once('load',()=>{const layer=attachRouteLayer(map);layer.update(geometry);Object.assign(window.proof,{layer,ready:true});});
+</script></body></html>`;
+const files={
+ '/maplibre-gl.js':[join(library,'maplibre-gl.js'),'text/javascript'],
+ '/maplibre-gl.css':[join(library,'maplibre-gl.css'),'text/css'],
+ '/map-adapter.mjs':[adapter,'text/javascript']
+};
+const server=createServer(async(req,res)=>{
+ try{
+ const path=new URL(req.url,'http://localhost').pathname;
+ if(path==='/'){res.writeHead(200,{'content-type':'text/html'});return res.end(html);}
+ if(/^\/tile\/\d+\/\d+\/\d+\.png$/.test(path)){res.writeHead(200,{'content-type':'image/png'});return res.end(tile);}
+ if(files[path]){const [file,type]=files[path];res.writeHead(200,{'content-type':type});return res.end(await readFile(file));}
+ res.writeHead(404);res.end();
+ }catch(e){res.writeHead(500);res.end(String(e));}
+});
+await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
+const browserName=process.argv[2];
+const engine={chromium,webkit}[browserName];
+assert.ok(engine,'expected chromium or webkit');
+let browser;
+const routeID='p1-public-walk-route-line',sourceID='p1-public-walk-route';
+try{
+ browser=await engine.launch({headless:true});
+ for(const viewport of [{width:393,height:852},{width:852,height:393}]){
+  const page=await browser.newPage({viewport,isMobile:true,deviceScaleFactor:1,hasTouch:true});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  try{
+   await page.goto('http://127.0.0.1:'+server.address().port);
+   await page.waitForFunction(()=>window.proof?.ready,{},{timeout:30000});
+   const drawn=async()=>page.waitForFunction(({routeID,sourceID})=>{
+    const p=window.proof,m=p.map;
+    if(!m.isStyleLoaded()||!m.getSource(sourceID)||!m.getLayer(routeID))return false;
+    const xy=m.project([0,0]);
+    return m.queryRenderedFeatures(xy,{layers:[routeID]}).length>0;
+   },{routeID,sourceID},{timeout:20000});
+   await drawn();
+   for(const idx of [1,0]){
+    await page.evaluate(idx=>window.proof.map.setStyle(window.proof.styles[idx],{diff:false}),idx);
+    await drawn();
+    const layers=await page.evaluate(id=>window.proof.map.getStyle().layers.filter(l=>l.id===id).length,routeID);
+    assert.equal(layers,1,'one route layer after style replacement');
+   }
+   await page.evaluate(()=>window.proof.layer.update(null));
+   await page.waitForFunction(id=>{
+    const m=window.proof.map;
+    return m.queryRenderedFeatures(m.project([0,0]),{layers:[id]}).length===0;
+   },routeID,{timeout:20000});
+   await page.evaluate(()=>window.proof.layer.dispose());
+   assert.equal(await page.evaluate(({routeID,sourceID})=>Boolean(window.proof.map.getLayer(routeID)||window.proof.map.getSource(sourceID)),{routeID,sourceID}),false);
+   assert.deepEqual(await page.evaluate(()=>window.proof.errors),[],'MapLibre errors');
+   assert.deepEqual(errors,[],'browser JavaScript errors');
+   console.log('PASS '+browserName+' '+viewport.width+'x'+viewport.height+' actual rendered route, two style replacements, clear and dispose');
+  }finally{await page.close();}
+ }
+}finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}
+
+===== END sandbox/satnav-map-browser-proof/browser.mjs =====
+
+===== BEGIN sandbox/satnav-real-road-browser-chain/browser.mjs =====
+// Independent integration test: archived real OSM topology -> browser route -> GPS replay -> rendered map.
+// No personal GPS, no live satellite claims, no production deployment.
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {createRequire} from 'node:module';
+import {dirname,resolve,sep} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {chromium,webkit} from 'playwright';
+import {buildRoutingGraph} from '../satnav-composed-public-walk/vendor/tools/vedic/snapshot-routing.mjs';
+import {snapshot,selectNode} from '../satnav-composed-public-walk/vendor/tools/satnav/regional/vedic-snapshot-provider.mjs';
+import * as maths from '../satnav-composed-public-walk/vendor/tools/satnav/vendor/9698781539e549deaa6ecaa4a2b34610c1f9fd29/vendor/grid-distance-maths/src/geodesy.mjs';
+import {createPublicWalk} from '../satnav-composed-public-walk/compose.mjs';
+import {webcrypto,createHash} from 'node:crypto';
+const raw=await readFile(process.env.SNAPSHOT_FILE);
+const receipt=process.env.RECEIPT_FILE?JSON.parse(await readFile(process.env.RECEIPT_FILE)):null;
+const sha=createHash('sha256').update(raw).digest('hex');
+if(receipt){assert.equal(receipt.status,'acquired');assert.equal(receipt.topology_sha256,sha);assert.equal(receipt.topology_bytes,raw.length);}
+else assert.equal(sha,snapshot.sha256);
+const entry=receipt?{...snapshot,bbox:receipt.bbox,bytes:raw.length,sha256:sha,url:'https://example.invalid/immutable/'+sha+'/topology.json'}:snapshot;
+const graph=buildRoutingGraph(JSON.parse(raw),'walking');
+assert.equal(graph.issues.length,0);
+const root=resolve(dirname(fileURLToPath(import.meta.url)),'../satnav-composed-public-walk');
+const require=createRequire(import.meta.url);
+const lib=dirname(require.resolve('maplibre-gl/dist/maplibre-gl.js'));
+const point=id=>{const n=graph.sourceVertices.get(id);return [n.lon,n.lat]};
+const inside=p=>p[0]>=entry.bbox[0]&&p[0]<=entry.bbox[2]&&p[1]>=entry.bbox[1]&&p[1]<=entry.bbox[3];
+const publicKinds=new Set(['residential','footway','pedestrian','living_street','unclassified']);
+const probe=createPublicWalk({entry,subtle:webcrypto.subtle,fetcher:async()=>new Response(raw)});
+let fixture=null;
+outer: for(const e of graph.edges){
+ if(!publicKinds.has(e.highway)||!inside(point(e.from))||!inside(point(e.to)))continue;
+ for(const f of graph.adj.get(e.to)||[]){
+  if(f.to===e.from||!publicKinds.has(f.highway)||!inside(point(f.to)))continue;
+  const start=point(e.from),end=point(f.to);
+  if(selectNode(graph,start,maths,entry.bbox)?.id!==e.from||selectNode(graph,end,maths,entry.bbox)?.id!==f.to)continue;
+  const p=await probe.plan(start,end);
+  if(p.status!=='waiting-gps'||p.geometry.coordinates.length<3)continue;
+  const states=p.geometry.coordinates.map(([longitude,latitude],i)=>probe.observe({longitude,latitude,accuracyM:3,timestampMs:10000+i*1000},10000+i*1000));
+  if(states.every(s=>s.status==='tracking')&&states[0].remainingM>10&&states.at(-1).remainingM<1&&states.every((s,i)=>!i||s.remainingM<=states[i-1].remainingM+0.01)){
+   fixture={start,end,geometry:p.geometry,revision:p.graphRevision,entry};break outer;
+  }
+ }
+}
+assert.ok(fixture,'no suitable connected multi-edge archived walking route');
+const tile=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64');
+const html=`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/maplibre-gl.css"><style>html,body,#map{margin:0;width:100%;height:100%}#status{position:absolute;top:0;z-index:1;background:white;padding:8px}</style><div id="map"></div><div id="status"></div><script src="/maplibre-gl.js"></script><script type="module">
+import {createPublicWalk} from '/compose/compose.mjs';
+import {attachRouteLayer} from '/compose/map-adapter.mjs';
+const fixture=await fetch('/fixture.json').then(r=>r.json());
+const styles=[{version:8,sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#ddd'}}]},{version:8,sources:{local:{type:'raster',tiles:[location.origin+'/tile/{z}/{x}/{y}.png'],tileSize:256}},layers:[{id:'raster',type:'raster',source:'local'}]}];
+const map=new maplibregl.Map({container:'map',style:styles[0],center:fixture.start,zoom:17,fadeDuration:0});
+const errors=[];map.on('error',e=>errors.push(String(e.error??e)));
+await new Promise(r=>map.once('load',r));
+const layer=attachRouteLayer(map);
+let reads=0;
+const walk=createPublicWalk({entry:fixture.entry,fetcher:(url,opts)=>{reads++;return fetch('/topology.json',opts)}});
+const planned=await walk.plan(fixture.start,fixture.end);
+const render=s=>{layer.update(s.geometry??null);document.querySelector('#status').textContent=s.text;return s};
+render(planned);
+if(planned.status!=='waiting-gps')throw Error(JSON.stringify(planned));
+const bounds=new maplibregl.LngLatBounds();planned.geometry.coordinates.forEach(c=>bounds.extend(c));map.fitBounds(bounds,{padding:45,duration:0,maxZoom:18});
+window.proof={map,styles,planned,errors,reads:()=>reads,observe:(fix,now)=>render(walk.observe(fix,now)),stop:()=>render(walk.stop()),dispose:()=>layer.dispose()};
+</script>`;
+const server=createServer(async(req,res)=>{
+ try{
+  const path=new URL(req.url,'http://localhost').pathname;
+  let body,type;
+  if(path==='/'){body=html;type='text/html'}
+  else if(path==='/fixture.json'){body=JSON.stringify(fixture);type='application/json'}
+  else if(path==='/topology.json'){body=raw;type='application/json'}
+  else if(path==='/maplibre-gl.js'||path==='/maplibre-gl.css'){body=await readFile(resolve(lib,path.slice(1)));type=path.endsWith('.js')?'text/javascript':'text/css'}
+  else if(/^\/tile\/\d+\/\d+\/\d+\.png$/.test(path)){body=tile;type='image/png'}
+  else if(path.startsWith('/compose/')){const p=resolve(root,path.slice(9));if(!p.startsWith(root+sep)||!p.endsWith('.mjs')){res.writeHead(404);return res.end()}body=await readFile(p);type='text/javascript'}
+  else{res.writeHead(404);return res.end()}
+  res.writeHead(200,{'content-type':type});res.end(body);
+ }catch(e){res.writeHead(500);res.end(String(e))}
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+let browser;
+const engine={chromium,webkit}[process.argv[2]];
+assert.ok(engine);
+try{
+ browser=await engine.launch({headless:true});
+ for(const viewport of [{width:393,height:852},{width:852,height:393}]){
+  const page=await browser.newPage({viewport,isMobile:true,hasTouch:true,deviceScaleFactor:1});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  try{
+   await page.goto('http://127.0.0.1:'+server.address().port);
+   await page.waitForFunction(()=>!!window.proof,null,{timeout:30000});
+   const plan=await page.evaluate(()=>window.proof.planned);
+   assert.deepEqual(plan.geometry,fixture.geometry);assert.equal(plan.graphRevision,fixture.revision);
+   const drawn=()=>page.waitForFunction(()=>{const {map,planned}=window.proof;const id='p1-public-walk-route-line';return map.isStyleLoaded()&&map.getLayer(id)&&planned.geometry.coordinates.some(p=>map.queryRenderedFeatures(map.project(p),{layers:[id]}).length>0)},null,{timeout:30000});
+   try{await drawn()}catch(e){console.error('INITIAL_RENDER_DIAGNOSTIC',await page.evaluate(()=>{const m=window.proof.map,s=m.getSource('p1-public-walk-route');return {styleLoaded:m.isStyleLoaded(),sourceLoaded:s?m.isSourceLoaded('p1-public-walk-route'):false,sourceData:s?.serialize?.(),layer:!!m.getLayer('p1-public-walk-route-line'),errors:window.proof.errors}}));throw e}
+   const states=[];
+   for(const [i,[longitude,latitude]] of fixture.geometry.coordinates.entries()){
+    const t=10000+i*1000;
+    const state=await page.evaluate(({longitude,latitude,t})=>window.proof.observe({longitude,latitude,accuracyM:3,timestampMs:t},t),{longitude,latitude,t});
+    assert.equal(state.status,'tracking');states.push(state);
+    assert.match(await page.locator('#status').textContent(),/remaining|instruction unavailable/);
+   }
+   assert.ok(states[0].remainingM>10&&states.at(-1).remainingM<1);
+   assert.ok(states.every((s,i)=>!i||s.remainingM<=states[i-1].remainingM+0.01));
+   for(const idx of [1,0]){await page.evaluate(i=>window.proof.map.setStyle(window.proof.styles[i],{diff:false}),idx);await drawn()}
+   const rejected=await page.evaluate(([longitude,latitude])=>window.proof.observe({longitude,latitude,accuracyM:100,timestampMs:10000},10000),fixture.start);
+   assert.equal(rejected.status,'unavailable');
+   await page.waitForFunction(()=>{const m=window.proof.map,id='p1-public-walk-route-line';return m.getLayer(id)&&m.queryRenderedFeatures({layers:[id]}).length===0},null,{timeout:30000});
+   assert.equal(await page.evaluate(()=>window.proof.reads()),1);
+   assert.equal(await page.locator('canvas.maplibregl-canvas').count(),1);
+   await page.evaluate(()=>{window.proof.stop();window.proof.dispose()});
+   assert.deepEqual(await page.evaluate(()=>window.proof.errors),[]);assert.deepEqual(errors,[]);
+   console.log('PASS',process.argv[2],viewport,fixture.revision,'multi-edge verified route and real map rendering, GPS replay, style replacement, negative fix');
+  }finally{await page.close()}
+ }
+}finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}
+
+===== END sandbox/satnav-real-road-browser-chain/browser.mjs =====
