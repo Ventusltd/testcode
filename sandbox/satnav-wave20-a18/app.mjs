@@ -12,18 +12,33 @@ const goodFix=(fix,now)=>validPoint([fix?.longitude,fix?.latitude])&&Number.isFi
 export function createShell({map,makeMarker,createGPS,entry=snapshot,controller=createPublicWalk({entry}),
  routeLayer=attachRouteLayer(map),onView=()=>{},now=Date.now,junctionReady=false}){
  let session=0,revision=0,gps=null,fix=null,target=null,route=null,navigating=false,disposed=false;
+ let cachedAtStart=-Infinity;
  let locationMarker=null,destinationMarker=null,state='IDLE',message='Enable location, then select a destination.';
  const publish=(s,m,extra={})=>{state=s;message=m;onView({state,message,canLocate:!gps&&!disposed,canPlan:!!target&&goodFix(fix,now())&&state!=='CALCULATING',canStart:!!route&&state==='ROUTE_READY'&&junctionReady&&goodFix(fix,now()),canStop:!!gps||!!route||!!target,canRecover:!!target&&goodFix(fix,now())&&['OFF_ROUTE','UNAVAILABLE'].includes(state),...extra});};
  const putMarker=(marker,kind,p)=>{if(!marker)marker=makeMarker(kind);marker.setLngLat(p).addTo(map);return marker;};
- function clearRoute(){revision++;controller.stop();route=null;navigating=false;routeLayer.update(null);}
- function onFix(value){
-  if(!goodFix(value,now())){fix=null;publish(navigating?'NAVIGATING':state,'Waiting for a reliable GPS fix.');return;}
+ function clearRoute(){revision++;controller.stop();route=null;navigating=false;cachedAtStart=-Infinity;routeLayer.update(null);}
+ function releaseWatch(){++session;const previous=gps;gps=null;previous?.stop();}
+ function invalidateFix(message,observedNow=now()){
+  fix=null;locationMarker?.remove();locationMarker=null;
+  if(navigating&&route)controller.observe(null,observedNow);
+  publish(navigating?'NAVIGATING':state,message);
+ }
+ function onGPSError(reason){
+  invalidateFix('Location unavailable: '+reason);
+  if(reason==='permission-denied'){
+   releaseWatch();clearRoute();publish('UNAVAILABLE','Location permission denied. Enable again.');
+  }
+ }
+ function onFix(value,observedNow=now()){
+  if(!goodFix(value,observedNow)||(navigating&&value.timestampMs<=cachedAtStart)){
+   invalidateFix('Waiting for a reliable GPS fix.',observedNow);return;
+  }
   fix=value;locationMarker=putMarker(locationMarker,'location',[value.longitude,value.latitude]);
   if(navigating&&route){
-   const result=controller.observe(value,now());
-   if(result.status==='arrived'){navigating=false;clearRoute();publish('ARRIVED','Destination reached.');return;}
+   const result=controller.observe(value,observedNow);
+   if(result.status==='arrived'){releaseWatch();clearRoute();publish('ARRIVED',result.text);return;}
    if(result.status!=='tracking'){
-    if(result.reason==='off route'){navigating=false;publish('OFF_ROUTE','Off route. Recalculate from your current position.');}
+    if(result.reason==='off route'){clearRoute();publish('OFF_ROUTE','Off route. Recalculate from your current position.');}
     else publish('NAVIGATING','GPS position uncertain. Guidance withheld.');
     return;
    }
@@ -31,18 +46,21 @@ export function createShell({map,makeMarker,createGPS,entry=snapshot,controller=
    publish('NAVIGATING',result.nextInstruction??'Turn instruction unavailable',{remainingM:Math.round(result.remainingM)});
   }else if(state==='LOCATING'||state==='IDLE'||state==='STOPPED'||state==='DESTINATION_SELECTED'){
    publish(target?'DESTINATION_SELECTED':'LOCATING',target?'Destination selected. Calculate walking route.':'Location available. Select a destination on the map.');
-  }else publish(state,message);
+  }else if(state==='ROUTE_READY')publish(state,junctionReady?'Route ready. Begin navigation.':'Route ready. Turn guidance locked pending junction verification.');
+  else publish(state,message);
  }
  function locate(){
   if(disposed||gps)return;
   const token=++session;publish('LOCATING','Requesting browser location.');
   try{
-   gps=createGPS({onFix:value=>{if(!disposed&&token===session)onFix(value);},onError:()=>{
-    if(disposed||token!==session)return;
-    fix=null;clearRoute();publish('UNAVAILABLE','Location unavailable or permission denied. Stop and enable location again.');
+   const adapter=createGPS({onFix:(value,observedNow)=>{if(!disposed&&token===session)onFix(value,observedNow);},onError:reason=>{
+    if(!disposed&&token===session)onGPSError(reason);
    }});
-   gps.start();publish(state,message);
-  }catch{session++;gps?.stop();gps=null;fix=null;clearRoute();publish('UNAVAILABLE','Browser location could not start.');}
+   gps=adapter;
+   const active=adapter.start();
+   if(!active&&gps===adapter){releaseWatch();invalidateFix('Browser location unavailable.');clearRoute();publish('UNAVAILABLE','Browser location could not start. Enable again.');}
+   else if(gps===adapter)publish(state,message);
+  }catch{releaseWatch();invalidateFix('Browser location could not start.');clearRoute();publish('UNAVAILABLE','Browser location could not start.');}
  }
  function select(p){
   if(disposed||!validPoint(p))return;
@@ -65,9 +83,15 @@ export function createShell({map,makeMarker,createGPS,entry=snapshot,controller=
    publish('ROUTE_READY',junctionReady?'Route ready. Begin navigation.':'Route ready. Turn guidance locked pending junction verification.');
   }catch{if(!disposed&&token===revision){clearRoute();publish('UNAVAILABLE','Route calculation failed.');}}
  }
- function start(){if(disposed||!route||state!=='ROUTE_READY'||!junctionReady||!goodFix(fix,now()))return;navigating=true;onFix(fix);}
+ function start(){
+  const timestamp=now();
+  if(disposed||!route||state!=='ROUTE_READY'||!junctionReady||!goodFix(fix,timestamp))return;
+  if(!controller.beginNavigation?.(timestamp)){publish('UNAVAILABLE','Unable to start navigation.');return;}
+  cachedAtStart=fix.timestampMs;navigating=true;
+  publish('NAVIGATING','Waiting for the next GPS observation.');
+ }
  function stop(){
-  session++;const active=gps;gps=null;try{active?.stop();}finally{
+  try{releaseWatch();}finally{
    fix=null;target=null;clearRoute();locationMarker?.remove();destinationMarker?.remove();locationMarker=destinationMarker=null;
    publish('STOPPED','Navigation stopped. Location tracking disabled.');
   }
