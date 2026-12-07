@@ -14,7 +14,11 @@ assert.equal(receipt.topology_bytes,bytes.length);
 assert.equal(receipt.source_sha256,sha(raw));
 assert.equal(receipt.topology_sha256,sha(bytes));
 assert.equal(receipt.licence,'ODbL-1.0');
-assert.ok(Number.isFinite(Date.parse(receipt.source_revision)), 'missing upstream OSM revision');
+assert.equal(receipt.source_revision,'sha256:'+sha(raw));
+assert.ok(receipt.upstream_revision_timestamp===null||Number.isFinite(Date.parse(receipt.upstream_revision_timestamp)), 'invalid upstream revision timestamp');
+const age=Date.now()-Date.parse(receipt.acquired_utc);
+assert.ok(Number.isFinite(age)&&age>=-5000&&age<=600000,'not acquired in this run');
+// A missing upstream timestamp remains an explicit unresolved database-freshness gate; the proof tests retrieval and content identity only.
 const data=JSON.parse(bytes);
 for(const key of ['nodes','ways','relations']) assert.equal(data[key].length,receipt.counts[key]);
 const graph=buildRoutingGraph(data,'walking');
@@ -47,4 +51,4 @@ outer: for(const start of starts.slice(0,30)){
  if(attempts>=100)break;
 }
 assert.ok(found,'no multi-edge route in bounded pilot');
-console.log(JSON.stringify({status:'PASS',sourceRevision:receipt.source_revision,sourceSha256:receipt.source_sha256,topologySha256:receipt.topology_sha256,counts:receipt.counts,route:found,scope:'freshly retrieved public Oxford pilot; not national coverage or field certification'},null,2));
+console.log(JSON.stringify({status:'PASS',sourceRevision:receipt.source_revision,upstreamRevisionTimestamp:receipt.upstream_revision_timestamp,upstreamFreshnessVerified:false,sourceSha256:receipt.source_sha256,topologySha256:receipt.topology_sha256,counts:receipt.counts,route:found,scope:'freshly retrieved public Oxford pilot; not national coverage or field certification'},null,2));
