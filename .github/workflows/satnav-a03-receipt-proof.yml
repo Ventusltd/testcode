@@ -1,0 +1,20 @@
+name: SatNav A03 synthetic receipt proof
+on:
+  pull_request:
+    paths:
+      - examples/satnav-a03-receipt-proof.test.mjs
+      - .github/workflows/satnav-a03-receipt-proof.yml
+permissions:
+  contents: read
+jobs:
+  offline-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: node --test examples/satnav-a03-receipt-proof.test.mjs
