@@ -25,3 +25,7 @@ jobs:
       - name: Composed navigation and map lifecycle contract
         working-directory: sandbox/satnav-composed-public-walk
         run: SNAPSHOT_FILE="$RUNNER_TEMP/topology.json" node --test integration.test.mjs
+
+      - name: Independent real-road junction and negative controls
+        working-directory: sandbox/satnav-composed-public-walk
+        run: SNAPSHOT_FILE="$RUNNER_TEMP/topology.json" node --test chatgpt-junction-proof.mjs
