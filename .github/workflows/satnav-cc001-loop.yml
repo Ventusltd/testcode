@@ -14,7 +14,7 @@ jobs:
         with:
           node-version: '22'
       - name: Inherited native and shell regressions
-        run: node --test sandbox/satnav-wave20-a14/gps.test.mjs sandbox/satnav-wave20-a17/browser-gps.test.mjs sandbox/satnav-wave20-a15/junction.test.mjs sandbox/satnav-composed-public-walk/arrival.test.mjs sandbox/satnav-wave20-a19/inherited-gps-junction.test.mjs sandbox/satnav-wave20-a18/app.test.mjs sandbox/satnav-wave20-a08/satellite-style.test.mjs sandbox/satnav-composed-public-walk/fresh-road/map-lifecycle.test.mjs
+        run: node --test sandbox/satnav-cc001-app/route-camera.test.mjs sandbox/satnav-wave20-a14/gps.test.mjs sandbox/satnav-wave20-a17/browser-gps.test.mjs sandbox/satnav-wave20-a15/junction.test.mjs sandbox/satnav-composed-public-walk/arrival.test.mjs sandbox/satnav-wave20-a19/inherited-gps-junction.test.mjs sandbox/satnav-wave20-a18/app.test.mjs sandbox/satnav-wave20-a08/satellite-style.test.mjs sandbox/satnav-composed-public-walk/fresh-road/map-lifecycle.test.mjs
       - name: Assemble pinned browser dependencies and verified Oxford snapshot
         run: |
           npm install --prefix "$RUNNER_TEMP/satnav-deps" --no-save --package-lock=false --ignore-scripts maplibre-gl@3.6.2
@@ -64,7 +64,10 @@ jobs:
         run: xvfb-run -a python sandbox/satnav-cc001-app/browser_e2e.py "$RUNNER_TEMP/turn01" ${{ matrix.engine }} c4497dd495d774a0becbec474b53794818a1b8a6 "$RUNNER_TEMP/evidence/turn01"
       - name: Browser test current immutable artifact
         if: ${{ !cancelled() }}
-        run: xvfb-run -a python sandbox/satnav-cc001-app/browser_e2e.py "$RUNNER_TEMP/current" ${{ matrix.engine }} "$GITHUB_SHA" "$RUNNER_TEMP/evidence/current"
+        run: xvfb-run -a python sandbox/satnav-cc001-app/browser_e2e.py "$RUNNER_TEMP/current" ${{ matrix.engine }} "$GITHUB_SHA" "$RUNNER_TEMP/evidence/current" portrait
+      - name: Browser test current immutable artifact in landscape
+        if: ${{ !cancelled() }}
+        run: xvfb-run -a python sandbox/satnav-cc001-app/browser_e2e.py "$RUNNER_TEMP/current" ${{ matrix.engine }} "$GITHUB_SHA" "$RUNNER_TEMP/evidence/landscape" landscape
       - uses: actions/upload-artifact@v4
         if: always()
         with:

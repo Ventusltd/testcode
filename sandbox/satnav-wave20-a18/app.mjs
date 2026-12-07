@@ -10,13 +10,13 @@ const goodFix=(fix,now)=>validPoint([fix?.longitude,fix?.latitude])&&Number.isFi
 // map and marker factory are supplied by the single-map bootstrap; A08 owns style.
 // junctionReady must be set only after independent graph-aware runtime verification.
 export function createShell({map,makeMarker,createGPS,entry=snapshot,controller=createPublicWalk({entry}),
- routeLayer=attachRouteLayer(map),onView=()=>{},now=Date.now,junctionReady=false}){
+ routeLayer=attachRouteLayer(map),onView=()=>{},onCamera=()=>{},now=Date.now,junctionReady=false}){
  let session=0,revision=0,gps=null,fix=null,target=null,route=null,navigating=false,disposed=false;
  let cachedAtStart=-Infinity;
  let locationMarker=null,destinationMarker=null,state='IDLE',message='Enable location, then select a destination.';
  const publish=(s,m,extra={})=>{state=s;message=m;onView({state,message,canLocate:!gps&&!disposed,canPlan:!!target&&goodFix(fix,now())&&state!=='CALCULATING',canStart:!!route&&state==='ROUTE_READY'&&junctionReady&&goodFix(fix,now()),canStop:!!gps||!!route||!!target,canRecover:!!target&&goodFix(fix,now())&&['OFF_ROUTE','UNAVAILABLE'].includes(state),...extra});};
  const putMarker=(marker,kind,p)=>{if(!marker)marker=makeMarker(kind);marker.setLngLat(p).addTo(map);return marker;};
- function clearRoute(){revision++;controller.stop();route=null;navigating=false;cachedAtStart=-Infinity;routeLayer.update(null);}
+ function clearRoute(){revision++;controller.stop();route=null;navigating=false;cachedAtStart=-Infinity;routeLayer.update(null);onCamera({kind:'clear'});}
  function releaseWatch(){++session;const previous=gps;gps=null;previous?.stop();}
  function invalidateFix(message,observedNow=now()){
   fix=null;locationMarker?.remove();locationMarker=null;
@@ -44,6 +44,7 @@ export function createShell({map,makeMarker,createGPS,entry=snapshot,controller=
    }
    if(!Number.isFinite(result.remainingM)||result.remainingM<0){publish('NAVIGATING','Remaining distance unavailable.');return;}
    publish('NAVIGATING',result.nextInstruction??'Turn instruction unavailable',{remainingM:Math.round(result.remainingM)});
+   onCamera({kind:'track',position:[value.longitude,value.latitude],junction:route.coordinates[result.turnIndex]});
   }else if(state==='LOCATING'||state==='IDLE'||state==='STOPPED'||state==='DESTINATION_SELECTED'){
    publish(target?'DESTINATION_SELECTED':'LOCATING',target?'Destination selected. Calculate walking route.':'Location available. Select a destination on the map.');
   }else if(state==='ROUTE_READY')publish(state,junctionReady?'Route ready. Begin navigation.':'Route ready. Turn guidance locked pending junction verification.');
@@ -81,6 +82,7 @@ export function createShell({map,makeMarker,createGPS,entry=snapshot,controller=
    }
    route=result.geometry;routeLayer.update(route);
    publish('ROUTE_READY',junctionReady?'Route ready. Begin navigation.':'Route ready. Turn guidance locked pending junction verification.');
+   onCamera({kind:'route',coordinates:route.coordinates});
   }catch{if(!disposed&&token===revision){clearRoute();publish('UNAVAILABLE','Route calculation failed.');}}
  }
  function start(){
@@ -103,13 +105,13 @@ export function createShell({map,makeMarker,createGPS,entry=snapshot,controller=
 
 // Host supplies one actual MapLibre map, the verified A08/A17 modules, and the
 // immutable ROAD-01 manifest. No silent mock or synthetic imagery fallback.
-export function mountSatNav(root,{map,makeMarker,createGPS,entry=snapshot,buildSha='UNVERIFIED',junctionReady=false,controller}){
+export function mountSatNav(root,{map,makeMarker,createGPS,entry=snapshot,buildSha='UNVERIFIED',junctionReady=false,controller,onCamera}){
  root.innerHTML='<section class="satnav-controls"><h1>SatNav experimental prototype</h1><p data-build></p><p data-coverage></p><p data-status role="status" aria-live="polite"></p><strong data-distance></strong><div class="satnav-buttons"><button data-locate>Enable location</button><button data-plan>Calculate route</button><button data-start>Begin navigation</button><button data-recover>Recover</button><button data-stop>Stop</button></div><p data-caution></p></section>';
  const q=name=>root.querySelector('[data-'+name+']');
  q('build').textContent='Build: '+buildSha;
  q('coverage').textContent='Road dataset: '+entry.sha256+' | Coverage: '+entry.bbox.join(', ')+' | '+entry.attribution;
  q('caution').textContent=caution;
- const shell=createShell({map,makeMarker,createGPS,entry,junctionReady,controller,onView:v=>{
+ const shell=createShell({map,makeMarker,createGPS,entry,junctionReady,controller,onCamera,onView:v=>{
   q('status').textContent=v.state+' — '+v.message;
   q('distance').textContent=Number.isFinite(v.remainingM)?v.remainingM+' m remaining':'';
   for(const [key,allowed] of [['locate',v.canLocate],['plan',v.canPlan],['start',v.canStart],['recover',v.canRecover],['stop',v.canStop]])q(key).disabled=!allowed;

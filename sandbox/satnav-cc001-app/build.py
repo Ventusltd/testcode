@@ -19,7 +19,7 @@ for name in ("satnav-wave20-a18","satnav-wave20-a17","satnav-wave20-a08","satnav
             shutil.copyfile(p,dest)
 app=out/"satnav-cc001-app"
 app.mkdir()
-for name in ("index.html","main.mjs","app.css"):
+for name in ("index.html","main.mjs","app.css","route-camera.mjs"):
     shutil.copyfile(root/"sandbox"/"satnav-cc001-app"/name,app/name)
 for name in ("maplibre-gl.js","maplibre-gl.css"):
     shutil.copyfile(lib/name,app/name)
