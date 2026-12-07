@@ -27,3 +27,47 @@ jobs:
           name: satnav-cc001-candidate
           path: ${{ runner.temp }}/satnav-build
           if-no-files-found: error
+  browser:
+    needs: build
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned browser runner and engine
+        run: |
+          python -m pip install playwright==1.57.0
+          python -m playwright install --with-deps ${{ matrix.engine }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: satnav-cc001-candidate
+          path: ${{ runner.temp }}/current
+      - uses: actions/download-artifact@v4
+        with:
+          name: satnav-cc001-candidate
+          run-id: 47893564139
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/turn01
+      - name: Verify both immutable manifests
+        run: |
+          (cd "$RUNNER_TEMP/current" && sha256sum -c SHA256SUMS)
+          (cd "$RUNNER_TEMP/turn01" && sha256sum -c SHA256SUMS)
+      - name: Browser test exact Turn 01 artifact
+        run: xvfb-run -a python sandbox/satnav-cc001-app/browser_e2e.py "$RUNNER_TEMP/turn01" ${{ matrix.engine }} c4497dd495d774a0becbec474b53794818a1b8a6 "$RUNNER_TEMP/evidence/turn01"
+      - name: Browser test current immutable artifact
+        if: ${{ !cancelled() }}
+        run: xvfb-run -a python sandbox/satnav-cc001-app/browser_e2e.py "$RUNNER_TEMP/current" ${{ matrix.engine }} "$GITHUB_SHA" "$RUNNER_TEMP/evidence/current"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: satnav-browser-evidence-${{ matrix.engine }}
+          path: ${{ runner.temp }}/evidence
+          if-no-files-found: warn
