@@ -1,0 +1,58 @@
+name: W20 A06 fresh-route screenshot evidence
+on:
+  pull_request:
+    paths:
+      - 'sandbox/satnav-wave20-a06/**'
+      - '.github/workflows/satnav-wave20-a06.yml'
+permissions:
+  contents: read
+jobs:
+  acquire:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 sandbox/satnav-composed-public-walk/fresh-road/acquire.py "$RUNNER_TEMP/a06-fresh"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: a06-fresh-topology
+          path: ${{ runner.temp }}/a06-fresh/
+          if-no-files-found: error
+  rendered-evidence:
+    needs: acquire
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: a06-fresh-topology
+          path: ${{ runner.temp }}/a06-fresh
+      - name: Verify fresh receipt and replay
+        run: SNAPSHOT_FILE="$RUNNER_TEMP/a06-fresh/topology.json" RECEIPT_FILE="$RUNNER_TEMP/a06-fresh/receipt.json" RAW_OSM_FILE="$RUNNER_TEMP/a06-fresh/source.osm" node --test sandbox/satnav-composed-public-walk/fresh-road/fresh.test.mjs
+      - name: Offline colour predicate controls
+        run: node --test sandbox/satnav-wave20-a06/pixels.test.mjs
+      - working-directory: sandbox/satnav-wave20-a06
+        run: npm install --no-save --package-lock=false --ignore-scripts maplibre-gl@3.6.2 playwright@1.64.0 pngjs@7.0.0
+      - working-directory: sandbox/satnav-wave20-a06
+        run: npx --no-install playwright install --with-deps ${{ matrix.browser }}
+      - name: Actual rendered route and screenshots
+        working-directory: sandbox/satnav-wave20-a06
+        run: SNAPSHOT_FILE="$RUNNER_TEMP/a06-fresh/topology.json" RECEIPT_FILE="$RUNNER_TEMP/a06-fresh/receipt.json" EVIDENCE_DIR="$RUNNER_TEMP/a06-evidence" node browser.mjs ${{ matrix.browser }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a06-render-${{ matrix.browser }}
+          path: ${{ runner.temp }}/a06-evidence/
+          if-no-files-found: warn
