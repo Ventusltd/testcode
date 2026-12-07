@@ -56,7 +56,7 @@ jobs:
           curl -fLsS --max-time 60 https://raw.githubusercontent.com/Ventusltd/neural-link-between-agents/62b7eac15510397c2f1e4f79da3981fe82de68a9/SESSIONS/2026-12-02-SATNAV-ORIENT-20/FIXTURES/vedic-e02-osm-oxford/contents/topology.json -o /tmp/oxford.json
           echo '50372236298639e6f1d35c9059c755716614b5ddcfa4bd177837514e689ed7d6  /tmp/oxford.json' | sha256sum -c -
           python sandbox/divergent-lite-satnav/ingest.py /tmp/oxford-tiles --input /tmp/oxford.json --bbox -1.2600 51.7510 -1.2580 51.7530
-          node --test sandbox/divergent-lite-satnav/provider.test.mjs site /tmp/oxford-tiles
+          node sandbox/divergent-lite-satnav/provider.test.mjs site /tmp/oxford-tiles
       - name: Actual London road acquisition and build
         run: |
           python sandbox/divergent-lite-satnav/ingest.py site/tools/satnav/regional/divergent-road-data
