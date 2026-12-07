@@ -45,10 +45,17 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Offline receipt timestamp negative controls
+        run: node --test sandbox/satnav-composed-public-walk/fresh-road/receipt-time.test.mjs
       - run: python3 sandbox/satnav-composed-public-walk/fresh-road/acquire.py "$RUNNER_TEMP/browser-fresh"
+      - name: Verify one-hour acquisition freshness, source integrity and route replay
+        run: SNAPSHOT_FILE="$RUNNER_TEMP/browser-fresh/topology.json" RECEIPT_FILE="$RUNNER_TEMP/browser-fresh/receipt.json" RAW_OSM_FILE="$RUNNER_TEMP/browser-fresh/source.osm" FRESH_PROOF_OUT="$RUNNER_TEMP/browser-fresh/fresh-proof.json" node --test sandbox/satnav-composed-public-walk/fresh-road/fresh.test.mjs
       - uses: actions/upload-artifact@v4
         with:
-          name: fresh-browser-topology
+          name: fresh-browser-topology-${{ github.run_attempt }}
           path: ${{ runner.temp }}/browser-fresh/
   fresh-browser-chain:
     needs: acquire-fresh
@@ -67,10 +74,10 @@ jobs:
           node-version: '22'
       - uses: actions/download-artifact@v4
         with:
-          name: fresh-browser-topology
+          name: fresh-browser-topology-${{ github.run_attempt }}
           path: ${{ runner.temp }}/browser-fresh
-      - name: Verify fresh source receipt and route replay
-        run: SNAPSHOT_FILE="$RUNNER_TEMP/browser-fresh/topology.json" RECEIPT_FILE="$RUNNER_TEMP/browser-fresh/receipt.json" RAW_OSM_FILE="$RUNNER_TEMP/browser-fresh/source.osm" node --test sandbox/satnav-composed-public-walk/fresh-road/fresh.test.mjs
+      - name: Verify same-attempt acquisition proof, source integrity and immutable route replay
+        run: REPLAY_PROOF_FILE="$RUNNER_TEMP/browser-fresh/fresh-proof.json" SNAPSHOT_FILE="$RUNNER_TEMP/browser-fresh/topology.json" RECEIPT_FILE="$RUNNER_TEMP/browser-fresh/receipt.json" RAW_OSM_FILE="$RUNNER_TEMP/browser-fresh/source.osm" node --test sandbox/satnav-composed-public-walk/fresh-road/fresh.test.mjs
       - working-directory: sandbox/satnav-real-road-browser-chain
         run: npm install --no-save --package-lock=false --ignore-scripts maplibre-gl@3.6.2 playwright@1.64.0
       - working-directory: sandbox/satnav-real-road-browser-chain
