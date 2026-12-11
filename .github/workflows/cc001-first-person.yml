@@ -1,0 +1,31 @@
+name: CC-001 First-person virtual camera
+on:
+  push:
+    branches: [engineering/dot-cc001-overnight-20261211]
+    paths: ['.github/workflows/cc001-first-person.yml']
+permissions:
+  contents: read
+jobs:
+  cockpit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Capture two forward-facing mobile Chromium views
+        run: |
+          git init -q "$RUNNER_TEMP/pilot-proof"
+          git -C "$RUNNER_TEMP/pilot-proof" fetch --depth=1 https://github.com/Ventusltd/gridatlas.git ccd2f41a1a3be4c6e98ae9b36de9e905f7778bdf
+          git -C "$RUNNER_TEMP/pilot-proof" checkout --detach FETCH_HEAD
+          cp fixtures/cc001-realtime/drone_first_person.browser.mjs "$RUNNER_TEMP/pilot-proof/"
+          cd "$RUNNER_TEMP/pilot-proof"
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+          node drone_first_person.browser.mjs "$GITHUB_WORKSPACE/fixtures/cc001-realtime/cases-lite.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: virtual-drone-first-person-mobile-screenshots
+          path: ${{ runner.temp }}/pilot-proof/first-person/
