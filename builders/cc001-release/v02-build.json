@@ -1,0 +1,13 @@
+{
+  "status": "built-only",
+  "candidate": "satnav-testcode-walk-dial-02",
+  "base": "ccd2f41a1a3be4c6e98ae9b36de9e905f7778bdf",
+  "speedometerTree": "4890a3b59ea106a2ad7151866d416438f139adcd",
+  "sourceCartridges": 22,
+  "preservedProductionManifest": "da65e386e2f756aca4a486852114b6e591ac2b05671c400d68028fa652f17ec9",
+  "entry": "atlas/v/satnav-testcode-walk-dial-02/?routing-pilot=cc001",
+  "walkingCartridgeSha256": "f20b14fb68bf60c2ad9696d3df3d49a226d923184bb518f751b6959b338584b4",
+  "predecessorCompositionSha256": "519f802e5fc248fdebfaf0c39c524887dad70a0e58e0f799b3f6054c8c6622fc",
+  "newCompositionSha256": "a0de86e3a0b0fbe85d7c091fa82935482d881c699b867a68b4afb96283ae11a2",
+  "note": "No hosting, browser or live reroute claim"
+}
