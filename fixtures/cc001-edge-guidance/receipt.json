@@ -1,0 +1,251 @@
+{
+  "inputSha256": "342cc39b484b1680ac96304b906cce03b726ac6545b54e2104b80216a5bf6ddf",
+  "simulatedSpeedKmH": 20000,
+  "cellsSelected": 6,
+  "cellsDecoded": 6,
+  "byMode": {
+    "walking": {
+      "replayed": 7386,
+      "passing": 7386,
+      "topologyBlocked": 0,
+      "unplayedInBlockedCells": 0
+    },
+    "driving": {
+      "replayed": 5056,
+      "passing": 5056,
+      "topologyBlocked": 0,
+      "unplayedInBlockedCells": 0
+    }
+  },
+  "cells": [
+    {
+      "crs": "EPSG:2157",
+      "i": 304,
+      "j": 428,
+      "sourceBytes": 8111,
+      "modes": {
+        "walking": {
+          "status": "sampled",
+          "ownedEligible": 240,
+          "replayed": 240,
+          "pass": 240,
+          "failures": {},
+          "otherCell": 326,
+          "seamEdgesObserved": 10,
+          "approvedAdjacentTurns": 490,
+          "rejectedAdjacentTurns": 0,
+          "virtualMs": 1772.19775390625,
+          "accessQuarantined": 0,
+          "edgeIdSha256": "6f5cd0148663bca54b37a65d15f2f3430ea00937c026caaf4c4baa9397a77056"
+        },
+        "driving": {
+          "status": "sampled",
+          "ownedEligible": 228,
+          "replayed": 228,
+          "pass": 228,
+          "failures": {},
+          "otherCell": 326,
+          "seamEdgesObserved": 10,
+          "approvedAdjacentTurns": 465,
+          "rejectedAdjacentTurns": 0,
+          "virtualMs": 1640.470703125,
+          "accessQuarantined": 0,
+          "edgeIdSha256": "be052d492f6b8b0fd61dc38d66aa239c3af6923650d477b8397c6f260ec2661e"
+        }
+      },
+      "rows": 293,
+      "status": "replayed"
+    },
+    {
+      "crs": "EPSG:2157",
+      "i": 328,
+      "j": 415,
+      "sourceBytes": 18248,
+      "modes": {
+        "walking": {
+          "status": "sampled",
+          "ownedEligible": 694,
+          "replayed": 694,
+          "pass": 694,
+          "failures": {},
+          "otherCell": 452,
+          "seamEdgesObserved": 8,
+          "approvedAdjacentTurns": 1435,
+          "rejectedAdjacentTurns": 0,
+          "virtualMs": 3471.0458984375,
+          "accessQuarantined": 0,
+          "edgeIdSha256": "1add47a26a1a91f21ed135faff246f060a5e1c9680d6c6065f1be866035861b6"
+        },
+        "driving": {
+          "status": "sampled",
+          "ownedEligible": 612,
+          "replayed": 612,
+          "pass": 612,
+          "failures": {},
+          "otherCell": 452,
+          "seamEdgesObserved": 8,
+          "approvedAdjacentTurns": 1265,
+          "rejectedAdjacentTurns": 0,
+          "virtualMs": 3054.39306640625,
+          "accessQuarantined": 0,
+          "edgeIdSha256": "0d598d0e1156fcd8c1b3b944b3976966210e166098f1e990e95a09a2ae267622"
+        }
+      },
+      "rows": 672,
+      "status": "replayed"
+    },
+    {
+      "crs": "EPSG:2157",
+      "i": 350,
+      "j": 414,
+      "sourceBytes": 36038,
+      "modes": {
+        "walking": {
+          "status": "sampled",
+          "ownedEligible": 1798,
+          "replayed": 1798,
+          "pass": 1798,
+          "failures": {},
+          "otherCell": 934,
+          "seamEdgesObserved": 20,
+          "approvedAdjacentTurns": 3712,
+          "rejectedAdjacentTurns": 0,
+          "virtualMs": 6120.98779296875,
+          "accessQuarantined": 24,
+          "edgeIdSha256": "f7629fd68dbc902cfe6ecb7c3758eb9e1b02bdbfedd9079ebfc3b5243586c6d6"
+        },
+        "driving": {
+          "status": "sampled",
+          "ownedEligible": 1502,
+          "replayed": 1502,
+          "pass": 1502,
+          "failures": {},
+          "otherCell": 995,
+          "seamEdgesObserved": 20,
+          "approvedAdjacentTurns": 3099,
+          "rejectedAdjacentTurns": 0,
+          "virtualMs": 5710.759765625,
+          "accessQuarantined": 10,
+          "edgeIdSha256": "8c014604aab567aff74878d2ee8fbde53ca65ba1b5e996d6cedc1a892733d973"
+        }
+      },
+      "rows": 1875,
+      "status": "replayed"
+    },
+    {
+      "crs": "EPSG:27700",
+      "i": 96,
+      "j": 358,
+      "sourceBytes": 7026,
+      "modes": {
+        "walking": {
+          "status": "sampled",
+          "ownedEligible": 284,
+          "replayed": 284,
+          "pass": 284,
+          "failures": {},
+          "otherCell": 126,
+          "seamEdgesObserved": 8,
+          "approvedAdjacentTurns": 588,
+          "rejectedAdjacentTurns": 0,
+          "virtualMs": 1714.21435546875,
+          "accessQuarantined": 0,
+          "edgeIdSha256": "600ceb472cc98b3a69933fd3387091cf741bd3336e3ef56d831866b7bece5332"
+        },
+        "driving": {
+          "status": "sampled",
+          "ownedEligible": 126,
+          "replayed": 126,
+          "pass": 126,
+          "failures": {},
+          "otherCell": 64,
+          "seamEdgesObserved": 4,
+          "approvedAdjacentTurns": 261,
+          "rejectedAdjacentTurns": 0,
+          "virtualMs": 968.22900390625,
+          "accessQuarantined": 0,
+          "edgeIdSha256": "5fc3511e398896bb30e4771f2f628a2ffa7819d77b919ac54a34a2183f1eaf7a"
+        }
+      },
+      "rows": 217,
+      "status": "replayed"
+    },
+    {
+      "crs": "EPSG:27700",
+      "i": 127,
+      "j": 414,
+      "sourceBytes": 16918,
+      "modes": {
+        "walking": {
+          "status": "sampled",
+          "ownedEligible": 900,
+          "replayed": 900,
+          "pass": 900,
+          "failures": {},
+          "otherCell": 664,
+          "seamEdgesObserved": 10,
+          "approvedAdjacentTurns": 1856,
+          "rejectedAdjacentTurns": 0,
+          "virtualMs": 4543.50390625,
+          "accessQuarantined": 0,
+          "edgeIdSha256": "b5b433005614fb2aab3e32594e6d7601fb08156282d4833135fdf9c5966d74be"
+        },
+        "driving": {
+          "status": "sampled",
+          "ownedEligible": 244,
+          "replayed": 244,
+          "pass": 244,
+          "failures": {},
+          "otherCell": 72,
+          "seamEdgesObserved": 4,
+          "approvedAdjacentTurns": 506,
+          "rejectedAdjacentTurns": 0,
+          "virtualMs": 1112.515625,
+          "accessQuarantined": 362,
+          "edgeIdSha256": "d35251a00dfb2550a40cc6a15ed1a63435e4e3ba7449386d1d0a3a2a5e028400"
+        }
+      },
+      "rows": 814,
+      "status": "replayed"
+    },
+    {
+      "crs": "EPSG:27700",
+      "i": 160,
+      "j": 132,
+      "sourceBytes": 55580,
+      "modes": {
+        "walking": {
+          "status": "sampled",
+          "ownedEligible": 3470,
+          "replayed": 3470,
+          "pass": 3470,
+          "failures": {},
+          "otherCell": 1072,
+          "seamEdgesObserved": 24,
+          "approvedAdjacentTurns": 7569,
+          "rejectedAdjacentTurns": 0,
+          "virtualMs": 11703.75830078125,
+          "accessQuarantined": 82,
+          "edgeIdSha256": "ef62fa8f71ca78159211049d9cc866de086fa52e446f3a3c94b1c8bb8c86a35d"
+        },
+        "driving": {
+          "status": "sampled",
+          "ownedEligible": 2344,
+          "replayed": 2344,
+          "pass": 2344,
+          "failures": {},
+          "otherCell": 937,
+          "seamEdgesObserved": 18,
+          "approvedAdjacentTurns": 5011,
+          "rejectedAdjacentTurns": 0,
+          "virtualMs": 7495.10546875,
+          "accessQuarantined": 6,
+          "edgeIdSha256": "808711d12fe055d1186d087a183fd054b37ac6e316e1fcdf84ba8986cffbd489"
+        }
+      },
+      "rows": 2644,
+      "status": "replayed"
+    }
+  ],
+  "qualification": "native headless follower per owned eligible directed edge; no browser/arrival/full junction or cross-cell route certification"
+}
