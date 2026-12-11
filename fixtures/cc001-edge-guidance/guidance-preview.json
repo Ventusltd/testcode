@@ -1,0 +1,79 @@
+{
+  "sourceSha256": "bfb34e1430f5c10fa2d2b49cccbfa3fd995ed1db6f334505e4739b4b54caf8ee",
+  "modes": {
+    "walking": {
+      "mode": "walking",
+      "status": "test-plan",
+      "distanceM": 45.05,
+      "maneuvers": [
+        {
+          "type": "depart",
+          "stationM": 0,
+          "point": [
+            -6.8661034,
+            54.4009225
+          ],
+          "text": "Start walking"
+        },
+        {
+          "type": "turn-right",
+          "stationM": 36.38,
+          "point": [
+            -6.8657601,
+            54.4011816
+          ],
+          "turnAngleDeg": 77.7,
+          "nextWayType": "path",
+          "text": "Turn right at the mapped junction"
+        },
+        {
+          "type": "arrive",
+          "stationM": 45.05,
+          "point": [
+            -6.8656392,
+            54.4011482
+          ],
+          "text": "Arrive at the mapped destination"
+        }
+      ],
+      "meaning": "instruction plan only; no arrival confirmation, legal certification or browser integration"
+    },
+    "driving": {
+      "mode": "driving",
+      "status": "test-plan",
+      "distanceM": 154.78,
+      "maneuvers": [
+        {
+          "type": "depart",
+          "stationM": 0,
+          "point": [
+            -7.6351491,
+            54.6573672
+          ],
+          "text": "Start on the planned route"
+        },
+        {
+          "type": "turn-left",
+          "stationM": 72.85,
+          "point": [
+            -7.6354238,
+            54.6567316
+          ],
+          "turnAngleDeg": -92.3,
+          "nextWayType": "unclassified",
+          "text": "Turn left at the mapped junction"
+        },
+        {
+          "type": "arrive",
+          "stationM": 154.78,
+          "point": [
+            -7.6341767,
+            54.656582
+          ],
+          "text": "Arrive at the mapped destination"
+        }
+      ],
+      "meaning": "instruction plan only; no arrival confirmation, legal certification or browser integration"
+    }
+  }
+}
