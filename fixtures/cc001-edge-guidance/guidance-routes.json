@@ -1,0 +1,86 @@
+{
+  "driving": {
+    "status": "candidate",
+    "routingMode": "driving",
+    "roadDataGeneration": "a9e6816c7a20",
+    "geometry": {
+      "type": "LineString",
+      "coordinates": [
+        [
+          -7.6351491,
+          54.6573672
+        ],
+        [
+          -7.6354238,
+          54.6567316
+        ],
+        [
+          -7.6341767,
+          54.656582
+        ]
+      ]
+    },
+    "distanceM": 154.776,
+    "decisions": [
+      {
+        "vertex": 1,
+        "eligibleAlternativeCount": 1,
+        "turnAllowed": true,
+        "nextWayType": "unclassified",
+        "nextWayName": null,
+        "routeEdgeIds": [
+          "42428423:15:1",
+          "190405467:20:-1"
+        ]
+      }
+    ],
+    "cell": {
+      "crs": "EPSG:2157",
+      "i": 304,
+      "j": 428
+    },
+    "qualification": "public map candidate; not access certification"
+  },
+  "walking": {
+    "status": "candidate",
+    "routingMode": "walking",
+    "roadDataGeneration": "a9e6816c7a20",
+    "geometry": {
+      "type": "LineString",
+      "coordinates": [
+        [
+          -6.8661034,
+          54.4009225
+        ],
+        [
+          -6.8657601,
+          54.4011816
+        ],
+        [
+          -6.8656392,
+          54.4011482
+        ]
+      ]
+    },
+    "distanceM": 45.046,
+    "decisions": [
+      {
+        "vertex": 1,
+        "eligibleAlternativeCount": 1,
+        "turnAllowed": true,
+        "nextWayType": "path",
+        "nextWayName": null,
+        "routeEdgeIds": [
+          "365679666:5:1",
+          "365679669:3:-1"
+        ]
+      }
+    ],
+    "cell": {
+      "crs": "EPSG:2157",
+      "i": 328,
+      "j": 415
+    },
+    "qualification": "public map candidate; not access certification"
+  }
+}
