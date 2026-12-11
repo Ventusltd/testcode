@@ -1,0 +1,36 @@
+name: CC-001 Accelerated SatNav edge and instruction build
+on:
+  push:
+    branches: [engineering/dot-cc001-overnight-20261211]
+    paths: ['.github/workflows/cc001-edge-guidance.yml']
+permissions:
+  contents: read
+jobs:
+  build-pilot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Run one real-road replay sample and build both instruction plans
+        run: |
+          git init -q "$RUNNER_TEMP/gridatlas"
+          git -C "$RUNNER_TEMP/gridatlas" fetch --depth=1 https://github.com/Ventusltd/gridatlas.git ccd2f41a1a3be4c6e98ae9b36de9e905f7778bdf
+          git -C "$RUNNER_TEMP/gridatlas" checkout --detach FETCH_HEAD
+          mkdir -p "$RUNNER_TEMP/edge-guidance"
+          F="$GITHUB_WORKSPACE/fixtures/cc001-edge-guidance"
+          cp "$F/"*.mjs "$RUNNER_TEMP/gridatlas/"
+          cd "$RUNNER_TEMP/gridatlas"
+          npm ci --ignore-scripts
+          python3 "$F/run_edge_batch.py" "$PWD" "$PWD/replay_edges.mjs" "$GITHUB_WORKSPACE/fixtures/cc001-national/national-summary.json" "$RUNNER_TEMP/edge-guidance/receipt.json"
+          node export_guidance_routes.mjs "$GITHUB_WORKSPACE/fixtures/cc001-national/national-summary.json" "$RUNNER_TEMP/edge-guidance/guidance-routes.json"
+          python3 "$F/build_turn_guidance.py" "$RUNNER_TEMP/edge-guidance/guidance-routes.json" "$RUNNER_TEMP/edge-guidance/guidance-preview.json"
+          cmp "$F/guidance-preview.json" "$RUNNER_TEMP/edge-guidance/guidance-preview.json"
+          jq -e '(.cellsDecoded == 6) and (.byMode.walking.replayed == 7386) and (.byMode.walking.passing == 7386) and (.byMode.driving.replayed == 5056) and (.byMode.driving.passing == 5056)' "$RUNNER_TEMP/edge-guidance/receipt.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accelerated-road-replay-and-guidance
+          path: ${{ runner.temp }}/edge-guidance/
