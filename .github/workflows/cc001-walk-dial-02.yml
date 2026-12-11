@@ -2,7 +2,7 @@ name: CC-001 candidate 02 walking plus dial
 on:
   push:
     branches: [engineering/dot-cc001-overnight-20261211]
-    paths: ['.github/workflows/cc001-walk-dial-02.yml']
+    paths: ['.github/workflows/cc001-walk-dial-02.yml', 'builders/cc001-release/walk_dial.browser.mjs']
 permissions:
   contents: read
 jobs:
