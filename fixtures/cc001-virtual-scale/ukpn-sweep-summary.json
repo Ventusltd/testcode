@@ -1,0 +1,32 @@
+{
+  "mode": "simulated-camera",
+  "speedKmH": 20000.0,
+  "sourceSha256": "58e24c65563c0b1d7e1716a86e305906c7af043ad03bb8dcb58bf6f91c1f56dd",
+  "compassCommit": "e200c888acbcc7af59d7cc38b29806e90b0a50db",
+  "sites": 54836,
+  "finiteHeadings": 54822,
+  "legCount": 54835,
+  "distinctSourceCells": 4611,
+  "distinctSweptCells": 9900,
+  "sweptLegCellVisits": 116159,
+  "elapsedVirtualSeconds": 24394.213,
+  "projectedLegKm": 135523.408,
+  "sampleRates": {
+    "1": {
+      "legsMissingCells": 4535,
+      "missedCellVisits": 41970,
+      "sampledCellVisits": 74189
+    },
+    "10": {
+      "legsMissingCells": 2532,
+      "missedCellVisits": 4187,
+      "sampledCellVisits": 111972
+    },
+    "60": {
+      "legsMissingCells": 618,
+      "missedCellVisits": 676,
+      "sampledCellVisits": 115483
+    }
+  },
+  "limits": "Headless synthetic replay, not Drone View browser flights, tile fetches, physical navigation, or GPS."
+}
