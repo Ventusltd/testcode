@@ -1,0 +1,223 @@
+{
+  "walking": {
+    "observer": "camera",
+    "routingMode": "walking",
+    "speedKmH": 20000,
+    "status": "simulated",
+    "clock": "synthetic, retaining every road-geometry vertex",
+    "durationMs": 149.811167,
+    "observations": [
+      {
+        "lon": -0.1230013,
+        "lat": 51.5065801,
+        "timeMs": 0.0,
+        "courseTrue": null
+      },
+      {
+        "lon": -0.1232006,
+        "lat": 51.50662,
+        "timeMs": 2.608133,
+        "courseTrue": 287.8303
+      },
+      {
+        "lon": -0.1231574,
+        "lat": 51.5067056,
+        "timeMs": 4.403965,
+        "courseTrue": 17.4385
+      },
+      {
+        "lon": -0.123151,
+        "lat": 51.5067223,
+        "timeMs": 4.747595,
+        "courseTrue": 13.4162
+      },
+      {
+        "lon": -0.1231359,
+        "lat": 51.5067621,
+        "timeMs": 5.566106,
+        "courseTrue": 13.2867
+      },
+      {
+        "lon": -0.1228616,
+        "lat": 51.5067215,
+        "timeMs": 9.078589,
+        "courseTrue": 103.3765
+      },
+      {
+        "lon": -0.1225736,
+        "lat": 51.5066531,
+        "timeMs": 12.918777,
+        "courseTrue": 110.8854
+      },
+      {
+        "lon": -0.1184063,
+        "lat": 51.5053592,
+        "timeMs": 70.936046,
+        "courseTrue": 116.5098
+      },
+      {
+        "lon": -0.1183773,
+        "lat": 51.5053927,
+        "timeMs": 71.697694,
+        "courseTrue": 28.3171
+      },
+      {
+        "lon": -0.1183699,
+        "lat": 51.5054038,
+        "timeMs": 71.93823,
+        "courseTrue": 22.5365
+      },
+      {
+        "lon": -0.1184299,
+        "lat": 51.5054228,
+        "timeMs": 72.776899,
+        "courseTrue": 296.9647
+      },
+      {
+        "lon": -0.1184198,
+        "lat": 51.5054361,
+        "timeMs": 73.07134,
+        "courseTrue": 25.2992
+      },
+      {
+        "lon": -0.1181952,
+        "lat": 51.5057238,
+        "timeMs": 79.473525,
+        "courseTrue": 25.916
+      },
+      {
+        "lon": -0.1181705,
+        "lat": 51.5057548,
+        "timeMs": 80.166108,
+        "courseTrue": 26.3787
+      },
+      {
+        "lon": -0.1181225,
+        "lat": 51.5058135,
+        "timeMs": 81.484422,
+        "courseTrue": 26.975
+      },
+      {
+        "lon": -0.1180429,
+        "lat": 51.5059196,
+        "timeMs": 83.828156,
+        "courseTrue": 25.0313
+      },
+      {
+        "lon": -0.1179752,
+        "lat": 51.5059572,
+        "timeMs": 84.958511,
+        "courseTrue": 48.2577
+      },
+      {
+        "lon": -0.1177227,
+        "lat": 51.5061224,
+        "timeMs": 89.522291,
+        "courseTrue": 43.5719
+      },
+      {
+        "lon": -0.117481,
+        "lat": 51.506356,
+        "timeMs": 95.083522,
+        "courseTrue": 32.7819
+      },
+      {
+        "lon": -0.1173602,
+        "lat": 51.5064729,
+        "timeMs": 97.865481,
+        "courseTrue": 32.7488
+      },
+      {
+        "lon": -0.1172433,
+        "lat": 51.5065606,
+        "timeMs": 100.146285,
+        "courseTrue": 39.6812
+      },
+      {
+        "lon": -0.1171792,
+        "lat": 51.5066037,
+        "timeMs": 101.321807,
+        "courseTrue": 42.7902
+      },
+      {
+        "lon": -0.117125,
+        "lat": 51.5066411,
+        "timeMs": 102.329909,
+        "courseTrue": 42.0509
+      },
+      {
+        "lon": -0.1170153,
+        "lat": 51.5067085,
+        "timeMs": 104.250202,
+        "courseTrue": 45.3715
+      },
+      {
+        "lon": -0.1165103,
+        "lat": 51.5070166,
+        "timeMs": 113.059679,
+        "courseTrue": 45.5726
+      },
+      {
+        "lon": -0.1160568,
+        "lat": 51.5072264,
+        "timeMs": 120.09892,
+        "courseTrue": 53.3775
+      },
+      {
+        "lon": -0.1160013,
+        "lat": 51.5072521,
+        "timeMs": 120.960683,
+        "courseTrue": 53.3516
+      },
+      {
+        "lon": -0.1154951,
+        "lat": 51.507452,
+        "timeMs": 128.42894,
+        "courseTrue": 57.6059
+      },
+      {
+        "lon": -0.1153264,
+        "lat": 51.5075223,
+        "timeMs": 130.958085,
+        "courseTrue": 56.1969
+      },
+      {
+        "lon": -0.1151714,
+        "lat": 51.5075664,
+        "timeMs": 133.081197,
+        "courseTrue": 65.4339
+      },
+      {
+        "lon": -0.1142573,
+        "lat": 51.5078265,
+        "timeMs": 145.602245,
+        "courseTrue": 65.4315
+      },
+      {
+        "lon": -0.1141418,
+        "lat": 51.507848,
+        "timeMs": 147.104065,
+        "courseTrue": 73.3493
+      },
+      {
+        "lon": -0.1141589,
+        "lat": 51.5078863,
+        "timeMs": 147.899692,
+        "courseTrue": 344.47
+      },
+      {
+        "lon": -0.1140162,
+        "lat": 51.5079214,
+        "timeMs": 149.811167,
+        "courseTrue": 68.4364
+      }
+    ]
+  },
+  "driving": {
+    "observer": "camera",
+    "routingMode": "driving",
+    "status": "blocked",
+    "reason": "unresolved-topology",
+    "observations": []
+  }
+}
