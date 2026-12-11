@@ -1,0 +1,61 @@
+{
+  "generation": "a9e6816c7a20",
+  "indexDigest": "19ee810c055d67040c1ed1fa6175eddc742d0610a3421f36ec9765610170e14e",
+  "indexedCells": 59872,
+  "geographicalParts": 69032,
+  "quarantineListed": 8,
+  "indexedQuarantine": 8,
+  "batches": 600,
+  "maxBatchBytes": 7991853,
+  "mode": "index worklist only; not inspected or routed at every cell",
+  "canaries": [
+    {
+      "crs": "EPSG:2157",
+      "i": 304,
+      "j": 428,
+      "parts": 1,
+      "bytes": 8111,
+      "state": "ready-to-fetch"
+    },
+    {
+      "crs": "EPSG:2157",
+      "i": 328,
+      "j": 415,
+      "parts": 1,
+      "bytes": 18248,
+      "state": "ready-to-fetch"
+    },
+    {
+      "crs": "EPSG:2157",
+      "i": 350,
+      "j": 414,
+      "parts": 1,
+      "bytes": 36038,
+      "state": "ready-to-fetch"
+    },
+    {
+      "crs": "EPSG:27700",
+      "i": 96,
+      "j": 358,
+      "parts": 1,
+      "bytes": 7026,
+      "state": "ready-to-fetch"
+    },
+    {
+      "crs": "EPSG:27700",
+      "i": 127,
+      "j": 414,
+      "parts": 1,
+      "bytes": 16918,
+      "state": "ready-to-fetch"
+    },
+    {
+      "crs": "EPSG:27700",
+      "i": 160,
+      "j": 132,
+      "parts": 2,
+      "bytes": 55580,
+      "state": "ready-to-fetch"
+    }
+  ]
+}
