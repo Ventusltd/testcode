@@ -1,0 +1,132 @@
+{
+  "generation": "a9e6816c7a20",
+  "scope": "six sampled cells only; not navigation or browser certification",
+  "canaries": [
+    {
+      "crs": "EPSG:2157",
+      "i": 304,
+      "j": 428,
+      "bytes": 8111,
+      "rows": 293,
+      "results": {
+        "walking": {
+          "status": "candidate",
+          "eligibleEdges": 566,
+          "reason": null,
+          "distanceM": 353.831
+        },
+        "driving": {
+          "status": "candidate",
+          "eligibleEdges": 554,
+          "reason": null,
+          "distanceM": 353.831
+        }
+      }
+    },
+    {
+      "crs": "EPSG:2157",
+      "i": 328,
+      "j": 415,
+      "bytes": 18248,
+      "rows": 672,
+      "results": {
+        "walking": {
+          "status": "candidate",
+          "eligibleEdges": 1146,
+          "reason": null,
+          "distanceM": 73.568
+        },
+        "driving": {
+          "status": "candidate",
+          "eligibleEdges": 1064,
+          "reason": null,
+          "distanceM": 73.568
+        }
+      }
+    },
+    {
+      "crs": "EPSG:2157",
+      "i": 350,
+      "j": 414,
+      "bytes": 36038,
+      "rows": 1875,
+      "results": {
+        "walking": {
+          "status": "candidate",
+          "eligibleEdges": 2732,
+          "reason": null,
+          "distanceM": 17.527
+        },
+        "driving": {
+          "status": "candidate",
+          "eligibleEdges": 2497,
+          "reason": null,
+          "distanceM": 17.527
+        }
+      }
+    },
+    {
+      "crs": "EPSG:27700",
+      "i": 96,
+      "j": 358,
+      "bytes": 7026,
+      "rows": 217,
+      "results": {
+        "walking": {
+          "status": "candidate",
+          "eligibleEdges": 410,
+          "reason": null,
+          "distanceM": 54.517
+        },
+        "driving": {
+          "status": "candidate",
+          "eligibleEdges": 190,
+          "reason": null,
+          "distanceM": 54.517
+        }
+      }
+    },
+    {
+      "crs": "EPSG:27700",
+      "i": 127,
+      "j": 414,
+      "bytes": 16918,
+      "rows": 814,
+      "results": {
+        "walking": {
+          "status": "candidate",
+          "eligibleEdges": 1564,
+          "reason": null,
+          "distanceM": 156.645
+        },
+        "driving": {
+          "status": "candidate",
+          "eligibleEdges": 316,
+          "reason": null,
+          "distanceM": 156.645
+        }
+      }
+    },
+    {
+      "crs": "EPSG:27700",
+      "i": 160,
+      "j": 132,
+      "bytes": 55580,
+      "rows": 2644,
+      "results": {
+        "walking": {
+          "status": "candidate",
+          "eligibleEdges": 4542,
+          "reason": null,
+          "distanceM": 53.045
+        },
+        "driving": {
+          "status": "candidate",
+          "eligibleEdges": 3281,
+          "reason": null,
+          "distanceM": 53.045
+        }
+      }
+    }
+  ]
+}
