@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import {mkdir} from 'node:fs/promises';
+import {chromium,webkit} from 'playwright';
+
+const entry='http://127.0.0.1:8873/atlas/v/satnav-testcode-walk-dial-02/?routing-pilot=cc001';
+const origin=[-1.2634793,51.7497916],target=[-1.2636797,51.7492306];
+await mkdir('testcode-walk-dial-evidence',{recursive:true});
+const engines={chromium,webkit};
+const selected=process.env.PW_ENGINE?[engines[process.env.PW_ENGINE]]:[chromium,webkit];
+for(const engine of selected){
+ const browser=await engine.launch(engine===chromium?{args:['--enable-unsafe-swiftshader']}:{});
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+ try{
+  await page.addInitScript(()=>{
+   let id=0;const watches=new Map();
+   Object.defineProperty(navigator,'geolocation',{value:{watchPosition(fn){watches.set(++id,fn);return id;},clearWatch(i){watches.delete(i);}}});
+   window.testWatchCount=()=>watches.size;
+   window.testFix=([longitude,latitude])=>{for(const f of watches.values())f({coords:{longitude,latitude,accuracy:4,speed:5/3.6,heading:180},timestamp:Date.now()});};
+   window.DeviceOrientationEvent=class{static async requestPermission(){return 'granted';}};
+  });
+  await page.goto(entry,{waitUntil:'domcontentloaded'});
+  await page.locator('#speed-toggle').waitFor({state:'attached',timeout:45000});
+  await page.locator('#satnav-toggle').click();
+  await page.locator('#speed-walking').click();
+  await page.locator('#speed-toggle').click();
+  await page.waitForFunction(()=>window.testWatchCount()===1);
+  await page.evaluate(origin=>window.testFix(origin),origin);
+  await page.waitForFunction(()=>document.querySelector('#speed-value')?.textContent==='5.0');
+  await page.evaluate(target=>document.querySelector('#satnav-compact').satnavSurvey.setDestination(target),target);
+  await page.locator('#satnav-toggle').click();
+  await page.locator('#satnav-walk-start').click();
+  let push=setInterval(()=>page.evaluate(origin=>window.testFix(origin),origin).catch(()=>{}),1500);
+  try{
+   await page.waitForFunction(()=>{
+    const api=document.querySelector('#satnav-compact')?.satnavSurvey;
+    const route=api?.getMap()?.getSource('satnav-active-walking-route')?.serialize()?.data?.features?.[0];
+    return route?.properties?.kind==='regional-route' && route.geometry.coordinates.length>2 &&
+      document.querySelector('#satnav-walk-guidance')?.textContent.includes('CC-001 walking pilot');
+   },{},{timeout:70000});
+  }finally{clearInterval(push);}
+  await page.evaluate(()=>document.querySelector('#satnav-compact').satnavSurvey.setPanelOpen(false));
+  assert.equal(await page.locator('#speed-card').isVisible(),true);
+  const proof=await page.evaluate(()=>{
+   const route=document.querySelector('#satnav-compact').satnavSurvey.getMap().getSource('satnav-active-walking-route').serialize().data.features[0];
+   return {length:route.geometry.coordinates.length,first:route.geometry.coordinates[0],last:route.geometry.coordinates.at(-1),
+     speed:document.querySelector('#speed-value').textContent,watches:window.testWatchCount()};
+  });
+  assert.equal(proof.watches,1);assert.equal(proof.speed,'5.0');assert.ok(proof.length>2);
+  assert.ok(Math.hypot(proof.first[0]-origin[0],proof.first[1]-origin[1])<.00015);
+  assert.ok(Math.hypot(proof.last[0]-target[0],proof.last[1]-target[1])<.00015);
+  await page.screenshot({path:'testcode-walk-dial-evidence/'+engine.name()+'.png',timeout:10000});
+  console.log(JSON.stringify({engine:engine.name(),...proof,scope:'one real Oxford route, simulated GPS; not reroute or visual acceptance'}));
+ }finally{await browser.close();}
+}
