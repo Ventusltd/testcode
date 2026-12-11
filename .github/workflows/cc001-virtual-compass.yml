@@ -1,0 +1,62 @@
+name: CC-001 Virtual Compass Drone View replay
+on:
+  push:
+    branches: [engineering/dot-cc001-overnight-20261211]
+    paths: ['.github/workflows/cc001-virtual-compass.yml', 'fixtures/cc001-drone/**']
+permissions:
+  contents: read
+concurrency:
+  group: cc001-virtual-compass-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Pin GridAtlas and the Compass adapter
+        run: |
+          git init -q "$RUNNER_TEMP/gridatlas"
+          git -C "$RUNNER_TEMP/gridatlas" fetch --depth=1 https://github.com/Ventusltd/gridatlas.git ccd2f41a1a3be4c6e98ae9b36de9e905f7778bdf
+          git -C "$RUNNER_TEMP/gridatlas" checkout --detach FETCH_HEAD
+          git init -q "$RUNNER_TEMP/compass"
+          git -C "$RUNNER_TEMP/compass" fetch --depth=1 https://github.com/Ventusltd/compass.git e200c888acbcc7af59d7cc38b29806e90b0a50db
+          git -C "$RUNNER_TEMP/compass" checkout --detach FETCH_HEAD
+          npm --prefix "$RUNNER_TEMP/gridatlas" ci --ignore-scripts
+      - name: Replay all 5,800 public map points offline at 20,000 km/h
+        run: |
+          python3 fixtures/cc001-drone/build_virtual_compass_sweep.py "$RUNNER_TEMP/gridatlas" "$RUNNER_TEMP/compass" "$RUNNER_TEMP/gridatlas/atlas/releases/202608300453-atlas-v9/data/grid_substations.geojson" "$RUNNER_TEMP/drone-replay"
+          cmp fixtures/cc001-drone/sweep-summary.json "$RUNNER_TEMP/drone-replay/sweep-summary.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deterministic-virtual-compass-replay
+          path: ${{ runner.temp }}/drone-replay/
+          if-no-files-found: error
+  representative-drone-view:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check one real Drone View camera handoff
+        run: |
+          git init -q "$RUNNER_TEMP/gridatlas"
+          git -C "$RUNNER_TEMP/gridatlas" fetch --depth=1 https://github.com/Ventusltd/gridatlas.git ccd2f41a1a3be4c6e98ae9b36de9e905f7778bdf
+          git -C "$RUNNER_TEMP/gridatlas" checkout --detach FETCH_HEAD
+          cp fixtures/cc001-drone/drone_deeplink_smoke.mjs "$RUNNER_TEMP/gridatlas/"
+          cd "$RUNNER_TEMP/gridatlas"
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+          node drone_deeplink_smoke.mjs | tee "$RUNNER_TEMP/drone-view-browser.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: drone-view-cleve-hill-mobile
+          path: |
+            ${{ runner.temp }}/drone-view-browser.json
+            ${{ runner.temp }}/gridatlas/cleve-hill-drone-mobile.png
