@@ -1,0 +1,53 @@
+name: CC-001 Real-clock paired replays
+on:
+  push:
+    branches: [engineering/dot-cc001-overnight-20261211]
+    paths: ['.github/workflows/cc001-realtime-pairs.yml']
+permissions:
+  contents: read
+jobs:
+  real-clock:
+    name: "Real clock: ${{ matrix.mode }}"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 26
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [air, walk]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build and replay the paired fixture
+        env:
+          MODE: ${{ matrix.mode }}
+        run: |
+          git init -q "$RUNNER_TEMP/base"
+          git -C "$RUNNER_TEMP/base" fetch --depth=1 https://github.com/Ventusltd/gridatlas.git ccd2f41a1a3be4c6e98ae9b36de9e905f7778bdf
+          if [ "$MODE" = walk ]; then
+            curl -fsSL --retry 2 https://raw.githubusercontent.com/Ventusltd/neural-link-between-agents/34eb4d3df732739588d029b2b7399ce0efceb3fe/SESSIONS/2026-12-07-CC001-ROAD-SIX/RN126/01-speedometer.patch -o "$RUNNER_TEMP/01.patch"
+            python3 builders/cc001/build_speedometer.py "$RUNNER_TEMP/base" "$RUNNER_TEMP/01.patch" "$RUNNER_TEMP/paired"
+            jq -c '.cases[]|select(.id=="london-walking")|.geometry' fixtures/cc001-realtime/cases-lite.json > "$RUNNER_TEMP/route.geojson"
+            python3 fixtures/cc001-solar/virtual_observer.py "$RUNNER_TEMP/route.geojson" --mode walking > "$RUNNER_TEMP/walk.json"
+          else
+            git -C "$RUNNER_TEMP/base" worktree add --detach "$RUNNER_TEMP/paired" ccd2f41a1a3be4c6e98ae9b36de9e905f7778bdf
+          fi
+          cp fixtures/cc001-realtime/realtime_pairs.browser.mjs "$RUNNER_TEMP/paired/"
+          cd "$RUNNER_TEMP/paired"
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+          if [ "$MODE" = walk ]; then
+            node tools/satnav/serve.mjs 8873 > "$RUNNER_TEMP/realtime-server.log" 2>&1 &
+            pid=$!
+            trap 'kill "$pid" 2>/dev/null || true' EXIT
+            curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:8873/atlas/v/satnav-rn126/ >/dev/null
+          fi
+          node realtime_pairs.browser.mjs "$GITHUB_WORKSPACE/fixtures/cc001-realtime/cases-lite.json" "$RUNNER_TEMP/walk.json" "$MODE"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: real-clock-${{ matrix.mode }}-screens-and-receipts
+          path: |
+            ${{ runner.temp }}/paired/realclock-evidence/
+            ${{ runner.temp }}/realtime-server.log
