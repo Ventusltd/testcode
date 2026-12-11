@@ -1,0 +1,84 @@
+name: CC-001 TestCode build and browser tests
+on:
+  push:
+    branches: [engineering/dot-cc001-overnight-20261211]
+    paths: ['builders/cc001/**', '.github/workflows/cc001-testcode-overnight.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cc001-testcode-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  speedometer:
+    if: github.ref == 'refs/heads/engineering/dot-cc001-overnight-20261211'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Reconstruct exact speedometer candidate with Python
+        shell: bash
+        run: |
+          git init -q "$RUNNER_TEMP/gridatlas"
+          git -C "$RUNNER_TEMP/gridatlas" fetch --depth=1 https://github.com/Ventusltd/gridatlas.git ccd2f41a1a3be4c6e98ae9b36de9e905f7778bdf
+          curl --fail --silent --show-error --location --retry 2 https://raw.githubusercontent.com/Ventusltd/neural-link-between-agents/34eb4d3df732739588d029b2b7399ce0efceb3fe/SESSIONS/2026-12-07-CC001-ROAD-SIX/RN126/01-speedometer.patch -o "$RUNNER_TEMP/speedometer.patch"
+          python3 builders/cc001/build_speedometer.py "$RUNNER_TEMP/gridatlas" "$RUNNER_TEMP/speedometer.patch" "$RUNNER_TEMP/speed"
+      - name: Publish build outputs as an Actions artifact, not Pages
+        uses: actions/upload-artifact@v4
+        with:
+          name: speedometer-generated-composition
+          path: |
+            ${{ runner.temp }}/speed/testcode-build.json
+            ${{ runner.temp }}/speed/atlas/v/satnav-rn126/
+          if-no-files-found: error
+      - name: Test the actual speedometer in Chromium and WebKit
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/speed"
+          npm ci --ignore-scripts
+          node --test tools/satnav/regional/cc001-motion.test.mjs tools/satnav/regional/cc001-national-roads-layer.test.mjs
+          npx playwright install --with-deps chromium webkit
+          node tools/satnav/serve.mjs 8873 >"$RUNNER_TEMP/speed-server.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --retry 10 --retry-connrefused http://127.0.0.1:8873/atlas/v/satnav-rn126/ > /dev/null
+          node tools/satnav/regional/cc001-speed.browser.mjs
+      - name: Save screenshots and server log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: speedometer-browser-evidence
+          path: |
+            ${{ runner.temp }}/speed/work/rn126/
+            ${{ runner.temp }}/speed-server.log
+  london-road-data:
+    if: github.ref == 'refs/heads/engineering/dot-cc001-overnight-20261211'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build local real-road chunks with Python
+        shell: bash
+        run: |
+          git init -q "$RUNNER_TEMP/london"
+          git -C "$RUNNER_TEMP/london" fetch --depth=1 https://github.com/Ventusltd/gridatlas.git 3886f1ca8742904f82d9f91dae65b0adbc1b4bf9
+          git -C "$RUNNER_TEMP/london" checkout --detach FETCH_HEAD
+          cd "$RUNNER_TEMP/london"
+          npm ci --ignore-scripts
+          node rn14-acquire.mjs "$RUNNER_TEMP/raw-road-cells"
+          python3 "$GITHUB_WORKSPACE/builders/cc001/build_london_chunks.py" "$RUNNER_TEMP/london" "$RUNNER_TEMP/raw-road-cells" "$RUNNER_TEMP/london-chunks"
+          node rn14-walk.mjs "$RUNNER_TEMP/raw-road-cells" > "$RUNNER_TEMP/observed-recovery.json"
+          cmp rn14-result.json "$RUNNER_TEMP/observed-recovery.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: london-road-data-and-offline-recovery
+          path: |
+            ${{ runner.temp }}/london-chunks/
+            ${{ runner.temp }}/observed-recovery.json
+          if-no-files-found: error
