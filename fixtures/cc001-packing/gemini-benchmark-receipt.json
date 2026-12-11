@@ -1,0 +1,334 @@
+{
+  "source": "User-supplied Gemini benchmark; code extracted unchanged for original run",
+  "sourceSha256": "50154ee53434d673d6551ec9f5c07ef7de217fd5186d2ecd851727b391047c4d",
+  "scope": "synthetic 8x8; bytes measured locally; no browser PSS or CDN measurements",
+  "latencyModel": "Gemini FIFO four independent lanes, plus serial first index on C",
+  "base": [
+    {
+      "scheme": "A. Per-Chunk Gzip",
+      "phase": "initial",
+      "requests": 18,
+      "totalTransferredBytes": 19934,
+      "decoded": 1423,
+      "route": {
+        "walk": {
+          "referenceM": 1436.0,
+          "candidateM": 1436.0,
+          "sameEdges": true,
+          "missingReferenceChunks": []
+        },
+        "drive": {
+          "referenceM": 1492.0,
+          "candidateM": 1492.0,
+          "sameEdges": true,
+          "missingReferenceChunks": []
+        }
+      },
+      "simulatedMs": {
+        "50": 252.09,
+        "300": 1502.09
+      }
+    },
+    {
+      "scheme": "A. Per-Chunk Gzip",
+      "phase": "wrong-turn",
+      "requests": 3,
+      "totalTransferredBytes": 2942,
+      "decoded": 201,
+      "route": {
+        "walk": {
+          "referenceM": 832.0,
+          "candidateM": 960.0,
+          "sameEdges": false,
+          "missingReferenceChunks": [
+            "c_3_4",
+            "c_4_4",
+            "c_5_4"
+          ]
+        },
+        "drive": {
+          "referenceM": 832.0,
+          "candidateM": 960.0,
+          "sameEdges": false,
+          "missingReferenceChunks": [
+            "c_3_4",
+            "c_4_4",
+            "c_5_4"
+          ]
+        }
+      },
+      "simulatedMs": {
+        "50": 50.42,
+        "300": 300.42
+      }
+    },
+    {
+      "scheme": "B. 2x2 Group Gzip",
+      "phase": "initial",
+      "requests": 7,
+      "totalTransferredBytes": 28686,
+      "decoded": 2350,
+      "route": {
+        "walk": {
+          "referenceM": 1436.0,
+          "candidateM": 1436.0,
+          "sameEdges": true,
+          "missingReferenceChunks": []
+        },
+        "drive": {
+          "referenceM": 1492.0,
+          "candidateM": 1492.0,
+          "sameEdges": true,
+          "missingReferenceChunks": []
+        }
+      },
+      "simulatedMs": {
+        "50": 103.35,
+        "300": 603.35
+      }
+    },
+    {
+      "scheme": "B. 2x2 Group Gzip",
+      "phase": "wrong-turn",
+      "requests": 2,
+      "totalTransferredBytes": 6972,
+      "decoded": 558,
+      "route": {
+        "walk": {
+          "referenceM": 832.0,
+          "candidateM": 960.0,
+          "sameEdges": false,
+          "missingReferenceChunks": [
+            "c_3_4",
+            "c_4_4",
+            "c_5_4"
+          ]
+        },
+        "drive": {
+          "referenceM": 832.0,
+          "candidateM": 960.0,
+          "sameEdges": false,
+          "missingReferenceChunks": [
+            "c_3_4",
+            "c_4_4",
+            "c_5_4"
+          ]
+        }
+      },
+      "simulatedMs": {
+        "50": 51.44,
+        "300": 301.44
+      }
+    },
+    {
+      "scheme": "C. Coalesced Range Pack",
+      "phase": "initial",
+      "requests": 8,
+      "totalTransferredBytes": 26299,
+      "decoded": 1423,
+      "route": {
+        "walk": {
+          "referenceM": 1436.0,
+          "candidateM": 1436.0,
+          "sameEdges": true,
+          "missingReferenceChunks": []
+        },
+        "drive": {
+          "referenceM": 1492.0,
+          "candidateM": 1492.0,
+          "sameEdges": true,
+          "missingReferenceChunks": []
+        }
+      },
+      "simulatedMs": {
+        "50": 155.19,
+        "300": 905.19
+      }
+    },
+    {
+      "scheme": "C. Coalesced Range Pack",
+      "phase": "wrong-turn",
+      "requests": 2,
+      "totalTransferredBytes": 2942,
+      "decoded": 201,
+      "route": {
+        "walk": {
+          "referenceM": 832.0,
+          "candidateM": 960.0,
+          "sameEdges": false,
+          "missingReferenceChunks": [
+            "c_3_4",
+            "c_4_4",
+            "c_5_4"
+          ]
+        },
+        "drive": {
+          "referenceM": 832.0,
+          "candidateM": 960.0,
+          "sameEdges": false,
+          "missingReferenceChunks": [
+            "c_3_4",
+            "c_4_4",
+            "c_5_4"
+          ]
+        }
+      },
+      "simulatedMs": {
+        "50": 50.79,
+        "300": 300.79
+      }
+    }
+  ],
+  "rerouteWithNorthHalo": [
+    {
+      "scheme": "A. Per-Chunk Gzip",
+      "phase": "initial",
+      "requests": 18,
+      "totalTransferredBytes": 19934,
+      "decoded": 1423,
+      "route": {
+        "walk": {
+          "referenceM": 1436.0,
+          "candidateM": 1436.0,
+          "sameEdges": true,
+          "missingReferenceChunks": []
+        },
+        "drive": {
+          "referenceM": 1492.0,
+          "candidateM": 1492.0,
+          "sameEdges": true,
+          "missingReferenceChunks": []
+        }
+      },
+      "simulatedMs": {
+        "50": 252.09,
+        "300": 1502.09
+      }
+    },
+    {
+      "scheme": "A. Per-Chunk Gzip",
+      "phase": "wrong-turn",
+      "requests": 8,
+      "totalTransferredBytes": 8774,
+      "decoded": 619,
+      "route": {
+        "walk": {
+          "referenceM": 832.0,
+          "candidateM": 832.0,
+          "sameEdges": true,
+          "missingReferenceChunks": []
+        },
+        "drive": {
+          "referenceM": 832.0,
+          "candidateM": 832.0,
+          "sameEdges": true,
+          "missingReferenceChunks": []
+        }
+      },
+      "simulatedMs": {
+        "50": 101.02,
+        "300": 601.02
+      }
+    },
+    {
+      "scheme": "B. 2x2 Group Gzip",
+      "phase": "initial",
+      "requests": 7,
+      "totalTransferredBytes": 28686,
+      "decoded": 2350,
+      "route": {
+        "walk": {
+          "referenceM": 1436.0,
+          "candidateM": 1436.0,
+          "sameEdges": true,
+          "missingReferenceChunks": []
+        },
+        "drive": {
+          "referenceM": 1492.0,
+          "candidateM": 1492.0,
+          "sameEdges": true,
+          "missingReferenceChunks": []
+        }
+      },
+      "simulatedMs": {
+        "50": 103.35,
+        "300": 603.35
+      }
+    },
+    {
+      "scheme": "B. 2x2 Group Gzip",
+      "phase": "wrong-turn",
+      "requests": 4,
+      "totalTransferredBytes": 14413,
+      "decoded": 1157,
+      "route": {
+        "walk": {
+          "referenceM": 832.0,
+          "candidateM": 832.0,
+          "sameEdges": true,
+          "missingReferenceChunks": []
+        },
+        "drive": {
+          "referenceM": 832.0,
+          "candidateM": 832.0,
+          "sameEdges": true,
+          "missingReferenceChunks": []
+        }
+      },
+      "simulatedMs": {
+        "50": 51.57,
+        "300": 301.57
+      }
+    },
+    {
+      "scheme": "C. Coalesced Range Pack",
+      "phase": "initial",
+      "requests": 8,
+      "totalTransferredBytes": 26299,
+      "decoded": 1423,
+      "route": {
+        "walk": {
+          "referenceM": 1436.0,
+          "candidateM": 1436.0,
+          "sameEdges": true,
+          "missingReferenceChunks": []
+        },
+        "drive": {
+          "referenceM": 1492.0,
+          "candidateM": 1492.0,
+          "sameEdges": true,
+          "missingReferenceChunks": []
+        }
+      },
+      "simulatedMs": {
+        "50": 155.19,
+        "300": 905.19
+      }
+    },
+    {
+      "scheme": "C. Coalesced Range Pack",
+      "phase": "wrong-turn",
+      "requests": 5,
+      "totalTransferredBytes": 8774,
+      "decoded": 619,
+      "route": {
+        "walk": {
+          "referenceM": 832.0,
+          "candidateM": 832.0,
+          "sameEdges": true,
+          "missingReferenceChunks": []
+        },
+        "drive": {
+          "referenceM": 832.0,
+          "candidateM": 832.0,
+          "sameEdges": true,
+          "missingReferenceChunks": []
+        }
+      },
+      "simulatedMs": {
+        "50": 101.4,
+        "300": 601.4
+      }
+    }
+  ]
+}
