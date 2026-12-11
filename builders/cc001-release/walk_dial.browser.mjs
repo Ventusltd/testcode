@@ -10,6 +10,8 @@ const selected=process.env.PW_ENGINE?[engines[process.env.PW_ENGINE]]:[chromium,
 for(const engine of selected){
  const browser=await engine.launch(engine===chromium?{args:['--enable-unsafe-swiftshader']}:{});
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+ page.on('pageerror',e=>console.error('pageerror:',e.message));
+ page.on('requestfailed',r=>console.error('requestfailed:',r.url(),r.failure()?.errorText));
  try{
   await page.addInitScript(()=>{
    let id=0;const watches=new Map();
@@ -28,6 +30,9 @@ for(const engine of selected){
   await page.waitForFunction(()=>document.querySelector('#speed-value')?.textContent==='5.0');
   await page.evaluate(target=>document.querySelector('#satnav-compact').satnavSurvey.setDestination(target),target);
   await page.locator('#satnav-toggle').click();
+  // Speedometer units and the SatNav route mode are independent controls.
+  await page.locator('#satnav-walk-mode').selectOption('walking');
+  assert.equal(await page.locator('#satnav-walk-mode').inputValue(),'walking');
   await page.locator('#satnav-walk-start').click();
   let push=setInterval(()=>page.evaluate(origin=>window.testFix(origin),origin).catch(()=>{}),1500);
   try{
@@ -37,6 +42,11 @@ for(const engine of selected){
     return route?.properties?.kind==='regional-route' && route.geometry.coordinates.length>2 &&
       document.querySelector('#satnav-walk-guidance')?.textContent.includes('CC-001 walking pilot');
    },{},{timeout:70000});
+  }catch(error){
+   console.error('Walking state:', await page.locator('#satnav-walk-guidance').textContent());
+   console.error('Route source:',await page.evaluate(()=>{const map=document.querySelector('#satnav-compact')?.satnavSurvey?.getMap();const source=map?.getSource('satnav-active-walking-route');return {present:!!source,kind:source?.serialize()?.data?.features?.[0]?.properties?.kind};}));
+   await page.screenshot({path:'testcode-walk-dial-evidence/'+engine.name()+'-failed.png',timeout:10000}).catch(()=>{});
+   throw error;
   }finally{clearInterval(push);}
   await page.evaluate(()=>document.querySelector('#satnav-compact').satnavSurvey.setPanelOpen(false));
   assert.equal(await page.locator('#speed-card').isVisible(),true);
