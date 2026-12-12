@@ -1,0 +1,48 @@
+name: CC-001 exact GridAtlas preview composition
+on:
+  push:
+    branches: [engineering/dot-cc001-overnight-20261211]
+    paths: ['.github/workflows/cc001-versioned-release-check.yml']
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify native walking and speedometer on exact preview
+        env:
+          PW_ENGINE: ${{ matrix.engine }}
+        run: |
+          git init -q "$RUNNER_TEMP/gridatlas"
+          git -C "$RUNNER_TEMP/gridatlas" fetch --depth=1 https://github.com/Ventusltd/gridatlas.git 589e2b18a1fdf13cdceebab6b216b72c392b27ef
+          git -C "$RUNNER_TEMP/gridatlas" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/gridatlas" rev-parse HEAD^{tree})" = 36fe9cdbc2714db8eb2525f92866004971653954
+          cp fixtures/cc001-versioned-release/verify_release.browser.mjs "$RUNNER_TEMP/gridatlas/"
+          cd "$RUNNER_TEMP/gridatlas"
+          node tools/scope/loop.mjs lint
+          node tools/scope/loop.mjs state --stdout | diff -u STATE.md -
+          node tools/proofs/202612120039-satnav-waypoint-map.proof.mjs
+          node tools/proofs/202612120039-satnav-start-walk.proof.mjs
+          npm ci --ignore-scripts
+          npx playwright install --with-deps "$PW_ENGINE"
+          node tools/satnav/serve.mjs 8873 > "$RUNNER_TEMP/preview-server.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:8873/atlas/v/202612120039/ >/dev/null
+          node verify_release.browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: walk-preview-202612120039-${{ matrix.engine }}
+          path: |
+            ${{ runner.temp }}/gridatlas/testcode-walk-dial-evidence/
+            ${{ runner.temp }}/preview-server.log
