@@ -1,0 +1,41 @@
+name: CC-001 Cottam offline field pack
+on:
+  push:
+    branches: [engineering/dot-cc001-overnight-20261211]
+    paths: ['.github/workflows/cc001-cottam-airplane.yml', 'fixtures/cc001-cottam-offline/**']
+permissions:
+  contents: read
+jobs:
+  airplane:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Rebuild and test a cold offline reopen
+        env:
+          PW_ENGINE: ${{ matrix.engine }}
+        run: |
+          git init -q "$RUNNER_TEMP/base"
+          git -C "$RUNNER_TEMP/base" fetch --depth=1 https://github.com/Ventusltd/gridatlas.git ccd2f41a1a3be4c6e98ae9b36de9e905f7778bdf
+          curl -fsSL --retry 2 https://raw.githubusercontent.com/Ventusltd/neural-link-between-agents/34eb4d3df732739588d029b2b7399ce0efceb3fe/SESSIONS/2026-12-07-CC001-ROAD-SIX/RN126/01-speedometer.patch -o "$RUNNER_TEMP/01.patch"
+          python3 builders/cc001/build_speedometer.py "$RUNNER_TEMP/base" "$RUNNER_TEMP/gridatlas"
+          python3 fixtures/cc001-cottam-offline/build_field_pack.py "$RUNNER_TEMP/gridatlas" "$RUNNER_TEMP/cottam-pack"
+          cp fixtures/cc001-cottam-offline/cottam_airplane.browser.mjs "$RUNNER_TEMP/gridatlas/"
+          cd "$RUNNER_TEMP/gridatlas"
+          npm ci --ignore-scripts
+          npx playwright install --with-deps "$PW_ENGINE"
+          node cottam_airplane.browser.mjs "$RUNNER_TEMP/cottam-pack"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cottam-offline-${{ matrix.engine }}
+          path: |
+            ${{ runner.temp }}/cottam-pack/
+            ${{ runner.temp }}/gridatlas/cottam-offline-evidence/
