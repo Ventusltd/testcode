@@ -1,0 +1,45 @@
+name: CC-001 bottom Controls and instruments
+on:
+  push:
+    branches: [engineering/dot-cc001-overnight-20261211]
+    paths: ['.github/workflows/cc001-bottom-controls.yml', 'fixtures/cc001-bottom-controls/**']
+permissions:
+  contents: read
+jobs:
+  instruments:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Rebuild and test both bottom docks
+        env:
+          PW_ENGINE: ${{ matrix.engine }}
+        run: |
+          git init -q "$RUNNER_TEMP/gridatlas"
+          git -C "$RUNNER_TEMP/gridatlas" fetch --depth=1 https://github.com/Ventusltd/gridatlas.git 3210800f210d7e630ee1301aca46f5de412cf94b
+          git -C "$RUNNER_TEMP/gridatlas" checkout --detach FETCH_HEAD
+          python3 fixtures/cc001-mini-instruments/build_instruments.py "$RUNNER_TEMP/gridatlas"
+          python3 fixtures/cc001-bottom-controls/build_bottom_controls.py "$RUNNER_TEMP/gridatlas"
+          cp fixtures/cc001-bottom-controls/bottom_controls.browser.mjs "$RUNNER_TEMP/gridatlas/"
+          cd "$RUNNER_TEMP/gridatlas"
+          npm ci --ignore-scripts
+          npx playwright install --with-deps "$PW_ENGINE"
+          node tools/satnav/serve.mjs 8873 > "$RUNNER_TEMP/instrument-server.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:8873/atlas/v/satnav-bottom-controls-05c/ >/dev/null
+          node bottom_controls.browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bottom-controls-05c-${{ matrix.engine }}
+          path: |
+            ${{ runner.temp }}/gridatlas/bottom-controls-evidence/
+            ${{ runner.temp }}/instrument-server.log
