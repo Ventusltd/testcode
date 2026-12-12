@@ -1,0 +1,15 @@
+{
+  "candidate": "satnav-testcode-walking-turns-03",
+  "status": "built-only",
+  "predecessor": "a0de86e3a0b0fbe85d7c091fa82935482d881c699b867a68b4afb96283ae11a2",
+  "composition": "3bd8c48e583d97cacc6df5f2fd8d0e51c4a69d2b7821d6f58e850fdabcd79135",
+  "cartridge": "be7f079d97f9dac96b97b4614eefa74aca4285fe1e31f3075a348be9d58e1891",
+  "moduleShas": {
+    "tools/satnav/regional/cc001-junction-instruction-testcode03.mjs": "a9a6f372b8039f1193f994d682cf46284ab3606d134e7ce5a0f68872761bba59",
+    "tools/satnav/regional/cc001-satnav-testcode03.mjs": "4f80f92c09f80e2707be336ef80c2943c51d7b3c482b28bb4eb4e2de4d24e3e1",
+    "tools/satnav/regional/cc001-walking-pilot-testcode03.mjs": "86b08f2244d0bf04bece0db03e6a73f87e8e2aaecdcc6583124c1339f852c270",
+    "tools/satnav/regional/cc001-route-provider-testcode03.mjs": "281dc979eaf06eb8719d30019a56440e9dd9892d1399ec90df93a397742245c7",
+    "tools/satnav/line/orient16-recovery-safe-testcode03.mjs": "614d5b1e1593fcc22eb166cd478d927563a08e3720592c85591af61007ebe8ed"
+  },
+  "productionManifest": "da65e386e2f756aca4a486852114b6e591ac2b05671c400d68028fa652f17ec9"
+}
