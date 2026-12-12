@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cottam field pack · GridAtlas TestCode</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#081820;color:#e4f7f7;font:16px/1.4 system-ui}main{max-width:30rem;margin:auto;padding:1rem}
+p,h1{margin:.55rem 0}h1{font-size:1.45rem}button{min-height:44px;padding:.55rem .75rem;background:#123239;color:inherit;border:1px solid #56868a;border-radius:.55rem;font:inherit}
+button:disabled{opacity:.5}svg{display:block;width:100%;max-height:36vh;background:#09242b;border:1px solid #56868a;border-radius:.7rem}.line{stroke:#77ed91;fill:none;stroke-width:4}
+.cards{display:flex;gap:1rem;margin:.8rem 0}.cards div{flex:1;border:1px solid #56868a;border-radius:.65rem;padding:.5rem;text-align:center}
+output{display:block;font-size:1.5rem;font-weight:700}.hint,small{color:#bbd2d5}label{display:block;margin:.55rem 0}input{width:100%;padding:.6rem;font:inherit}footer{margin-top:1rem}
+</style>
+<main>
+<h1>Cottam field pack</h1>
+<p class="hint">GridAtlas TestCode · REPD 10914 · <span id="connection"></span></p>
+<button id="save">Download to this device</button>
+<p id="cache-status" role="status"></p>
+<svg viewBox="0 0 320 170" role="img" aria-label="North-up sketch of the saved mapped route">
+<text x="14" y="22" fill="#d5eced" font-size="15">↑ N</text>
+<polyline id="line" class="line"/><circle id="start-pin" r="5" fill="#ffd76e"/><circle id="end-pin" r="5" fill="#f696dc"/>
+<circle id="fix-pin" r="5" fill="#70e8ff" visibility="hidden"/>
+</svg>
+<p><small>Saved 93 m mapped route near Cottam. Not an entrance or permission to enter. Background tiles and rerouting are not included. © OpenStreetMap contributors, ODbL 1.0.</small></p>
+<div class="cards"><div>GPS speed<output id="speed">—</output></div><div>Compass<output id="heading">—</output></div></div>
+<p id="fix" class="hint">GPS not started</p>
+<button id="gps">Start GPS and compass</button>
+<label>Checkpoint note<input id="note" maxlength="160" autocomplete="off"></label>
+<button id="log" disabled>Save checkpoint locally</button> <button id="export">Export notes</button>
+<p id="log-status" role="status"></p><footer><small>Notes stay on this device unless you export them. No cloud sync or live construction count.</small></footer>
+</main>
+<script type="application/json" id="route-data">__ROUTE__</script>
+<script>
+__MOTION__
+(() => {
+'use strict';
+const $=id=>document.getElementById(id);
+const coords=JSON.parse($('route-data').textContent);
+const cos=Math.cos(coords[0][1]*Math.PI/180);
+const xs=coords.map(([x])=>x*cos),ys=coords.map(([,y])=>y);
+const xmin=Math.min(...xs),ymin=Math.min(...ys),xmax=Math.max(...xs),ymax=Math.max(...ys);
+const ratio=Math.min(264/(xmax-xmin||1),122/(ymax-ymin||1));
+const toXY=([x,y])=>[160+(x*cos-(xmin+xmax)/2)*ratio,85-(y-(ymin+ymax)/2)*ratio];
+const pin=(id,[x,y])=>{$(id).setAttribute('cx',x);$(id).setAttribute('cy',y);};
+$('line').setAttribute('points',coords.map(toXY).map(x=>x.join(',')).join(' '));
+pin('start-pin',toXY(coords[0]));pin('end-pin',toXY(coords.at(-1)));
+
+const motion=createMotion();
+const noteKey='gg2050.cottam.field-pack-01.checkpoints';
+const gpsStatus=$('fix');
+let watch=null,fix=null,heading=null,headingAt=0;
+function notes(){const data=JSON.parse(localStorage.getItem(noteKey)||'[]');if(!Array.isArray(data))throw Error('Invalid local notes');return data;}
+function showNotes(prefix=''){try{$('log-status').textContent=prefix+notes().length+' checkpoint(s) on this device';}catch{$('log-status').textContent='Saved notes unavailable';}}
+function display(){
+  const sample=motion.read(), fresh=fix&&Date.now()-fix.timestampMs<=5000&&Date.now()>=fix.timestampMs;
+  $('speed').textContent=sample&&Number.isFinite(sample.speed)?sample.speed.toFixed(1)+' m/s':'—';
+  $('heading').textContent=heading!==null&&Date.now()-headingAt<3000?heading+'° mag':'—';
+  $('log').disabled=!fresh;
+  if(fresh){
+    gpsStatus.textContent='GPS fix ±'+Math.ceil(fix.accuracyM)+' m';
+    const p=toXY([fix.longitude,fix.latitude]);
+    if(p[0]>0&&p[0]<320&&p[1]>0&&p[1]<170){pin('fix-pin',p);$('fix-pin').setAttribute('visibility','visible');}
+    else $('fix-pin').setAttribute('visibility','hidden');
+  }else{
+    $('fix-pin').setAttribute('visibility','hidden');
+    if(fix)gpsStatus.textContent='GPS fix stale · waiting for a fresh fix';
+  }
+}
+$('gps').onclick=()=>{
+  if(watch!==null)return;
+  if(!navigator.geolocation){gpsStatus.textContent='GPS unavailable';return;}
+  try{
+    const O=window.DeviceOrientationEvent;
+    const headingEvent=e=>{
+      if(Number.isFinite(e.webkitCompassHeading)&&e.webkitCompassHeading>=0&&e.webkitCompassHeading<=360
+        &&(e.webkitCompassAccuracy==null||e.webkitCompassAccuracy>=0)){
+        heading=Math.round(e.webkitCompassHeading)%360;headingAt=Date.now();display();
+      }
+    };
+    if(typeof O?.requestPermission==='function')O.requestPermission().then(p=>{if(p==='granted')addEventListener('deviceorientation',headingEvent);}).catch(()=>{});
+    else addEventListener('deviceorientation',headingEvent);
+    gpsStatus.textContent='Waiting for GPS';
+    watch=navigator.geolocation.watchPosition(p=>{
+      const {latitude,longitude,accuracy,speed}=p.coords;
+      if(!Number.isFinite(latitude)||Math.abs(latitude)>90||!Number.isFinite(longitude)||Math.abs(longitude)>180
+          ||!Number.isFinite(accuracy)||accuracy<0||!Number.isFinite(p.timestamp)||p.timestamp>Date.now()
+          ||Date.now()-p.timestamp>5000||fix&&p.timestamp<=fix.timestampMs)return;
+      fix={latitude,longitude,accuracyM:accuracy,speed,timestampMs:p.timestamp};
+      motion.update(fix);display();
+    },()=>{fix=null;motion.reset();gpsStatus.textContent='GPS unavailable';display();},{enableHighAccuracy:true,maximumAge:0,timeout:15000});
+    $('gps').disabled=true;
+  }catch{gpsStatus.textContent='GPS unavailable';}
+};
+addEventListener('pagehide',()=>{if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;$('gps').disabled=false;motion.reset();fix=null;heading=null;});
+setInterval(display,500);
+$('log').onclick=()=>{
+  if(!fix||Date.now()-fix.timestampMs>5000)return display();
+  try{
+    const all=notes();
+    if(all.length>=2000)throw Error('Local note limit reached');
+    all.push({id:crypto.randomUUID(),repdRef:'10914',latitude:fix.latitude,longitude:fix.longitude,
+      accuracyM:fix.accuracyM,fixTime:new Date(fix.timestampMs).toISOString(),note:$('note').value.trim()});
+    localStorage.setItem(noteKey,JSON.stringify(all));$('note').value='';showNotes('Saved. ');
+  }catch{$('log-status').textContent='Could not save this checkpoint';}
+};
+$('export').onclick=()=>{
+  try{const a=document.createElement('a'),blob=new Blob([JSON.stringify({schema:'gridatlas.field.checkpoints.v1',notes:notes()},null,2)],{type:'application/json'});
+   a.href=URL.createObjectURL(blob);a.download='cottam-checkpoints.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
+  catch{$('log-status').textContent='Could not export the notes';}
+};
+async function connection(){
+  $('connection').textContent=navigator.onLine?'Online':'Offline';
+  if(!navigator.onLine){$('cache-status').textContent='Network reported offline · using this device’s copy';$('save').disabled=true;}
+}
+async function install(){
+  const state=$('cache-status');$('save').disabled=true;state.textContent='Checking the pack…';
+  try{
+    await navigator.serviceWorker.register('./sw.js');
+    const r=await navigator.serviceWorker.ready;
+    if(r.scope!==new URL('./',location.href).href)throw Error('Unexpected worker scope');
+    const result=await new Promise((resolve,reject)=>{
+      const p=new MessageChannel();
+      const timer=setTimeout(()=>{p.port1.close();reject(Error('cache timeout'));},12000);
+      p.port1.onmessage=e=>{clearTimeout(timer);p.port1.close();resolve(e.data);};
+      r.active.postMessage('install-pack',[p.port2]);
+    });
+    if(!result?.ok)throw Error('verification failed');
+    state.textContent='Downloaded and verified. Reopen this address offline.';
+  }catch{state.textContent='Pack not saved. Keep the network on and try again.';}
+  finally{$('save').disabled=!navigator.onLine;}
+}
+$('save').onclick=install;
+if(!isSecureContext||!navigator.serviceWorker){$('save').disabled=true;$('cache-status').textContent='Offline download needs HTTPS or localhost.';}
+addEventListener('online',()=>{connection();$('save').disabled=false;});
+addEventListener('offline',connection);
+connection();display();showNotes();
+if('caches' in window)caches.match(new URL('index.html',location.href)).then(r=>{
+ if(r&&!$('cache-status').textContent)$('cache-status').textContent='Verified pack saved on this device.';
+}).catch(()=>{});
+})();
+</script>
+</html>
