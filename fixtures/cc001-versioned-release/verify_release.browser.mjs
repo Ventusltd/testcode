@@ -22,10 +22,10 @@ await p.addInitScript(()=>{
  };
 });
 try{
- await p.goto('http://127.0.0.1:8873/atlas/v/202612120203/',{waitUntil:'domcontentloaded'});
+ await p.goto('http://127.0.0.1:8873/atlas/',{waitUntil:'domcontentloaded'});
  const by=id=>p.locator('#'+id);
  await by('cc001-controls-toggle').waitFor({state:'visible',timeout:45000});
- assert.equal(await p.evaluate(()=>document.documentElement.dataset.gridatlasGeneration),'202612120203');
+ assert.equal(await p.evaluate(()=>document.documentElement.dataset.gridatlasGeneration),'202612120208');
  assert.equal(new URL(p.url()).search,'');
  assert.equal(await p.evaluate(()=>window.watchCount()),0);
  assert.equal(roadRequests.length,0);

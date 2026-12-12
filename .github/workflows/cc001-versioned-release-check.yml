@@ -18,30 +18,33 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Verify native walking and speedometer on exact preview
+      - name: Rehearse native walking from the ordinary GitHub Pages path
         env:
           PW_ENGINE: ${{ matrix.engine }}
         run: |
           git init -q "$RUNNER_TEMP/gridatlas"
-          git -C "$RUNNER_TEMP/gridatlas" fetch --depth=1 https://github.com/Ventusltd/gridatlas.git 4727f8641d00eedd9bfc1f13709e0a33578d09c9
+          git -C "$RUNNER_TEMP/gridatlas" fetch --depth=1 https://github.com/Ventusltd/gridatlas.git d7604d6d73d074add26ee302dd778f39ac541c59
           git -C "$RUNNER_TEMP/gridatlas" checkout --detach FETCH_HEAD
-          test "$(git -C "$RUNNER_TEMP/gridatlas" rev-parse HEAD^{tree})" = 7533529cec0ccc78a1f4adea47926d7dbe299301
+          test "$(git -C "$RUNNER_TEMP/gridatlas" rev-parse HEAD^{tree})" = 17cb47da4df746852af058ad89bc3d5f948c1ed4
           cp fixtures/cc001-versioned-release/verify_release.browser.mjs "$RUNNER_TEMP/gridatlas/"
           cd "$RUNNER_TEMP/gridatlas"
           node tools/scope/loop.mjs lint
           node tools/scope/loop.mjs state --stdout | diff -u STATE.md -
-          node tools/proofs/202612120203-satnav-start-walk.proof.mjs
+          node tools/proofs/202612120208-satnav-start-walk.proof.mjs
+          node --input-type=module -e 'import fs from "node:fs"; import {deriveCurrent} from "./tools/release/lib.mjs"; fs.writeFileSync("atlas/current.json",deriveCurrent(fs.readFileSync("atlas/manifests/202612120208-composition.json","utf8")));'
+          node tools/scope/loop.mjs state
+          node tools/proofs/run-current.mjs
           npm ci --ignore-scripts
           npx playwright install --with-deps "$PW_ENGINE"
           node tools/satnav/serve.mjs 8873 > "$RUNNER_TEMP/preview-server.log" 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
-          curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:8873/atlas/v/202612120203/ >/dev/null
+          curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:8873/atlas/ >/dev/null
           node verify_release.browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: walk-preview-202612120203-${{ matrix.engine }}
+          name: walk-preview-202612120208-${{ matrix.engine }}
           path: |
             ${{ runner.temp }}/gridatlas/heading-turn-evidence/
             ${{ runner.temp }}/preview-server.log
