@@ -1,0 +1,50 @@
+name: CC-001 candidate 03 mapped walking turn
+on:
+  push:
+    branches: [engineering/dot-cc001-overnight-20261211]
+    paths: ['.github/workflows/cc001-walk-turn-03.yml']
+permissions:
+  contents: read
+jobs:
+  walk-dial:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Rebuild and test exact native compositions
+        env:
+          PW_ENGINE: ${{ matrix.engine }}
+        run: |
+          git init -q "$RUNNER_TEMP/base"
+          git -C "$RUNNER_TEMP/base" fetch --depth=1 https://github.com/Ventusltd/gridatlas.git ccd2f41a1a3be4c6e98ae9b36de9e905f7778bdf
+          curl -fsSL --retry 2 https://raw.githubusercontent.com/Ventusltd/neural-link-between-agents/34eb4d3df732739588d029b2b7399ce0efceb3fe/SESSIONS/2026-12-07-CC001-ROAD-SIX/RN126/01-speedometer.patch -o "$RUNNER_TEMP/01.patch"
+          python3 builders/cc001/build_speedometer.py "$RUNNER_TEMP/base" "$RUNNER_TEMP/01.patch" "$RUNNER_TEMP/walk"
+          python3 builders/cc001-release/build_walk_and_dial.py "$RUNNER_TEMP/walk"
+          cmp builders/cc001-release/v02-build.json "$RUNNER_TEMP/walk/atlas/v/satnav-testcode-walk-dial-02/testcode-build.json"
+          node --test builders/cc001-release/junction-instruction.test.mjs
+          python3 builders/cc001-release/build_turn_candidate.py "$RUNNER_TEMP/walk"
+          cmp builders/cc001-release/v03-build.json "$RUNNER_TEMP/walk/atlas/v/satnav-testcode-walking-turns-03/testcode-build.json"
+          cp builders/cc001-release/walk_turn.browser.mjs "$RUNNER_TEMP/walk/"
+          cd "$RUNNER_TEMP/walk"
+          npm ci --ignore-scripts
+          npx playwright install --with-deps "$PW_ENGINE"
+          node tools/satnav/serve.mjs 8873 > "$RUNNER_TEMP/walk-dial-server.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:8873/atlas/v/satnav-testcode-walking-turns-03/ >/dev/null
+          node walk_turn.browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: walk-turn-03-${{ matrix.engine }}
+          path: |
+            ${{ runner.temp }}/walk/testcode-walk-dial-evidence/
+            ${{ runner.temp }}/walk/atlas/v/satnav-testcode-walking-turns-03/testcode-build.json
+            ${{ runner.temp }}/walk-dial-server.log
