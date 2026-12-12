@@ -1,0 +1,734 @@
+{
+  "dataset": "SIMULATION ONLY \u2014 no actual panel observations",
+  "project": {
+    "name": "Cottam Solar Project",
+    "repdRef": "10914",
+    "planningRef": "EN010133",
+    "repdProjectPoint": [
+      -0.643208,
+      53.352088
+    ],
+    "repdPointIsNotEntrance": true,
+    "registrySha256": "fdda9b6e4fd14cb234cdc7baaac9a6c0f45c5594179c2eaa4b58e874ac6d8f58",
+    "registerStatus": "awaiting construction",
+    "registerRecordUpdated": "18/11/2025"
+  },
+  "assumptions": {
+    "panelCount": 1000000,
+    "syntheticBlocks": 100,
+    "note": "Block sizes and allocation are synthetic; no field boundaries, capacity inference or access claim."
+  },
+  "cases": [
+    "1,000,000 unique IDs",
+    "1,000 replayed updates ignored",
+    "newer correction retained over stale packet",
+    "out-of-plan ID rejected"
+  ],
+  "totals": {
+    "planned": 1000000,
+    "installedReported": 620000,
+    "verified": 479999
+  },
+  "blocks": [
+    {
+      "syntheticBlock": 1,
+      "site": "Cottam 1",
+      "planned": 10000,
+      "installedReported": 9999,
+      "verified": 9999
+    },
+    {
+      "syntheticBlock": 2,
+      "site": "Cottam 1",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 3,
+      "site": "Cottam 1",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 4,
+      "site": "Cottam 1",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 5,
+      "site": "Cottam 1",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 6,
+      "site": "Cottam 1",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 7,
+      "site": "Cottam 1",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 8,
+      "site": "Cottam 1",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 9,
+      "site": "Cottam 1",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 10,
+      "site": "Cottam 1",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 11,
+      "site": "Cottam 1",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 12,
+      "site": "Cottam 1",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 13,
+      "site": "Cottam 1",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 14,
+      "site": "Cottam 1",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 15,
+      "site": "Cottam 1",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 16,
+      "site": "Cottam 1",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 17,
+      "site": "Cottam 1",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 18,
+      "site": "Cottam 1",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 19,
+      "site": "Cottam 1",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 20,
+      "site": "Cottam 1",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 21,
+      "site": "Cottam 1",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 22,
+      "site": "Cottam 1",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 23,
+      "site": "Cottam 1",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 24,
+      "site": "Cottam 1",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 25,
+      "site": "Cottam 1",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 26,
+      "site": "Cottam 2",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 27,
+      "site": "Cottam 2",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 28,
+      "site": "Cottam 2",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 29,
+      "site": "Cottam 2",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 30,
+      "site": "Cottam 2",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 31,
+      "site": "Cottam 2",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 32,
+      "site": "Cottam 2",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 33,
+      "site": "Cottam 2",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 34,
+      "site": "Cottam 2",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 35,
+      "site": "Cottam 2",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 36,
+      "site": "Cottam 2",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 37,
+      "site": "Cottam 2",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 38,
+      "site": "Cottam 2",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 39,
+      "site": "Cottam 2",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 40,
+      "site": "Cottam 2",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 41,
+      "site": "Cottam 2",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 42,
+      "site": "Cottam 2",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 43,
+      "site": "Cottam 2",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 44,
+      "site": "Cottam 2",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 45,
+      "site": "Cottam 2",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 46,
+      "site": "Cottam 2",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 47,
+      "site": "Cottam 2",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 48,
+      "site": "Cottam 2",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 10000
+    },
+    {
+      "syntheticBlock": 49,
+      "site": "Cottam 2",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 50,
+      "site": "Cottam 2",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 51,
+      "site": "Cottam 3a",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 52,
+      "site": "Cottam 3a",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 53,
+      "site": "Cottam 3a",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 54,
+      "site": "Cottam 3a",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 55,
+      "site": "Cottam 3a",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 56,
+      "site": "Cottam 3a",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 57,
+      "site": "Cottam 3a",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 58,
+      "site": "Cottam 3a",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 59,
+      "site": "Cottam 3a",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 60,
+      "site": "Cottam 3a",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 61,
+      "site": "Cottam 3a",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 62,
+      "site": "Cottam 3a",
+      "planned": 10000,
+      "installedReported": 10000,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 63,
+      "site": "Cottam 3a",
+      "planned": 10000,
+      "installedReported": 1,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 64,
+      "site": "Cottam 3a",
+      "planned": 10000,
+      "installedReported": 0,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 65,
+      "site": "Cottam 3a",
+      "planned": 10000,
+      "installedReported": 0,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 66,
+      "site": "Cottam 3a",
+      "planned": 10000,
+      "installedReported": 0,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 67,
+      "site": "Cottam 3a",
+      "planned": 10000,
+      "installedReported": 0,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 68,
+      "site": "Cottam 3a",
+      "planned": 10000,
+      "installedReported": 0,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 69,
+      "site": "Cottam 3a",
+      "planned": 10000,
+      "installedReported": 0,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 70,
+      "site": "Cottam 3a",
+      "planned": 10000,
+      "installedReported": 0,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 71,
+      "site": "Cottam 3a",
+      "planned": 10000,
+      "installedReported": 0,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 72,
+      "site": "Cottam 3a",
+      "planned": 10000,
+      "installedReported": 0,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 73,
+      "site": "Cottam 3a",
+      "planned": 10000,
+      "installedReported": 0,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 74,
+      "site": "Cottam 3a",
+      "planned": 10000,
+      "installedReported": 0,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 75,
+      "site": "Cottam 3a",
+      "planned": 10000,
+      "installedReported": 0,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 76,
+      "site": "Cottam 3b",
+      "planned": 10000,
+      "installedReported": 0,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 77,
+      "site": "Cottam 3b",
+      "planned": 10000,
+      "installedReported": 0,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 78,
+      "site": "Cottam 3b",
+      "planned": 10000,
+      "installedReported": 0,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 79,
+      "site": "Cottam 3b",
+      "planned": 10000,
+      "installedReported": 0,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 80,
+      "site": "Cottam 3b",
+      "planned": 10000,
+      "installedReported": 0,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 81,
+      "site": "Cottam 3b",
+      "planned": 10000,
+      "installedReported": 0,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 82,
+      "site": "Cottam 3b",
+      "planned": 10000,
+      "installedReported": 0,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 83,
+      "site": "Cottam 3b",
+      "planned": 10000,
+      "installedReported": 0,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 84,
+      "site": "Cottam 3b",
+      "planned": 10000,
+      "installedReported": 0,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 85,
+      "site": "Cottam 3b",
+      "planned": 10000,
+      "installedReported": 0,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 86,
+      "site": "Cottam 3b",
+      "planned": 10000,
+      "installedReported": 0,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 87,
+      "site": "Cottam 3b",
+      "planned": 10000,
+      "installedReported": 0,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 88,
+      "site": "Cottam 3b",
+      "planned": 10000,
+      "installedReported": 0,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 89,
+      "site": "Cottam 3b",
+      "planned": 10000,
+      "installedReported": 0,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 90,
+      "site": "Cottam 3b",
+      "planned": 10000,
+      "installedReported": 0,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 91,
+      "site": "Cottam 3b",
+      "planned": 10000,
+      "installedReported": 0,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 92,
+      "site": "Cottam 3b",
+      "planned": 10000,
+      "installedReported": 0,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 93,
+      "site": "Cottam 3b",
+      "planned": 10000,
+      "installedReported": 0,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 94,
+      "site": "Cottam 3b",
+      "planned": 10000,
+      "installedReported": 0,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 95,
+      "site": "Cottam 3b",
+      "planned": 10000,
+      "installedReported": 0,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 96,
+      "site": "Cottam 3b",
+      "planned": 10000,
+      "installedReported": 0,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 97,
+      "site": "Cottam 3b",
+      "planned": 10000,
+      "installedReported": 0,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 98,
+      "site": "Cottam 3b",
+      "planned": 10000,
+      "installedReported": 0,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 99,
+      "site": "Cottam 3b",
+      "planned": 10000,
+      "installedReported": 0,
+      "verified": 0
+    },
+    {
+      "syntheticBlock": 100,
+      "site": "Cottam 3b",
+      "planned": 10000,
+      "installedReported": 0,
+      "verified": 0
+    }
+  ]
+}
