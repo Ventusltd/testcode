@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+import {chromium,webkit} from 'playwright';
+import {mkdir} from 'node:fs/promises';
+const out='instrument-evidence';
+await mkdir(out,{recursive:true});
+const e={chromium,webkit}[process.env.PW_ENGINE??'chromium'];
+const b=await e.launch(e===chromium?{args:['--enable-unsafe-swiftshader']}:{});
+const p=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+await p.addInitScript(()=>{
+ let i=0;const watches=new Map();
+ Object.defineProperty(navigator,'geolocation',{value:{watchPosition(cb){watches.set(++i,cb);return i;},clearWatch(id){watches.delete(id);}}});
+ window.fix=()=>watches.forEach(cb=>cb({coords:{longitude:-0.1278,latitude:51.5074,accuracy:4,speed:1.4,heading:80},timestamp:Date.now()}));
+ window.watches=()=>watches.size;
+ window.DeviceOrientationEvent=class {static async requestPermission(){return 'granted';}};
+});
+const el=id=>p.locator('#'+id), box=id=>el(id).boundingBox(),tap=id=>el(id).click();
+try{
+ await p.goto('http://127.0.0.1:8873/atlas/v/satnav-mini-instruments-04i/?routing-pilot=cc001',{waitUntil:'domcontentloaded'});
+ await el('speed-toggle').waitFor({state:'attached',timeout:45000});
+ await tap('satnav-toggle');await tap('speed-walking');await tap('speed-toggle');
+ await p.evaluate(()=>window.fix());
+ await tap('satnav-toggle');await tap('field-compass-toggle');
+ await p.evaluate(()=>window.fix());
+ const compact=async(width,height)=>{
+  await p.setViewportSize({width,height});
+  await p.waitForFunction(short=>{const s=document.querySelector('#speed-card').getBoundingClientRect(),c=document.querySelector('#orient17a-direction').getBoundingClientRect(),a=document.querySelector('#search-input').getBoundingClientRect();
+    return s.top>=a.bottom+7&&(short?(Math.abs(c.top-s.top)<2&&s.right<=c.left-5):c.top>=s.bottom+5);},height<=480&&width>height, {timeout:15000});
+  const [s,c,a]=await Promise.all(['speed-card','orient17a-direction','search-input'].map(box));
+  assert.ok(s.width<=94&&c.width<=94&&s.x>=width*.65&&c.x>=width*.65,JSON.stringify({s,c,a}));
+  assert.ok(s.y>=a.y+a.height&&c.y>=a.y+a.height&&Math.max(s.y+s.height,c.y+c.height)<=height,JSON.stringify({s,c,a}));
+ };
+ await compact(320,568);await compact(568,320);await compact(390,844);
+ await p.evaluate(()=>window.fix());
+ assert.equal(await el('compass-heading-state').innerText(),'No heading');
+ assert.equal(await p.locator('#compass-fixed-reference text').count(),4);
+ assert.deepEqual(await p.locator('#compass-fixed-reference text').allTextContents(),['N','E','S','W']);
+ assert.equal(await el('orient17a-arrow').getAttribute('hidden'),'');
+ await p.screenshot({path:out+'/'+e.name()+'-compact.png'});
+ await tap('speed-face');
+ assert.equal(await el('speed-card').getAttribute('aria-modal'),'true');
+ assert.equal((await box('speed-card')).width,390);
+ assert.equal(await el('orient17a-direction').isVisible(),false);
+ assert.equal(await el('speed-unit').textContent(),'m/s');
+ await tap('speed-unit-picker');assert.equal(await el('speed-unit').textContent(),'km/h');
+ assert.equal(await p.evaluate(()=>localStorage.getItem('gridatlas.speed.unit')),'km/h');
+ await el('speed-card').locator('.instrument-back').click();
+ assert.equal(await el('speed-card').getAttribute('aria-modal'),null);
+ await p.locator('.compass-dial-expand').click();
+ assert.equal(await el('orient17a-direction').getAttribute('aria-modal'),'true');
+ assert.equal((await box('orient17a-direction')).width,390);
+ await p.screenshot({path:out+'/'+e.name()+'-compass-full.png'});
+ await p.keyboard.press('Escape');
+ assert.equal(await el('orient17a-direction').getAttribute('aria-modal'),null);
+ await compact(390,844);
+ assert.equal(await p.evaluate(()=>window.watches()),1);
+ console.log(JSON.stringify({browser:e.name(),compactSizes:['320x568','568x320','390x844'],layout:'stacked-edge-address-clear',modal:true,unitsIndependent:true,cardinalsVisibleWithoutHeading:true,gpsWatches:1}));
+} finally {await b.close();}
