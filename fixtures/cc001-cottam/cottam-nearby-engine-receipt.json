@@ -1,0 +1,76 @@
+{
+  "scope": "Nearby headless graph replay of a mapped candidate; not within verified site limits, a site entrance, legal access, a physical walk or a native browser test.",
+  "repdRef": "10914",
+  "planningRef": "EN010133",
+  "repdProjectPoint": [
+    -0.643208,
+    53.352088
+  ],
+  "mapLink": "https://gridatlas.globalgrid2050.com/atlas/?repd_ref=10914",
+  "providerComposition": "3bd8c48e583d97cacc6df5f2fd8d0e51c4a69d2b7821d6f58e850fdabcd79135",
+  "manifest": {
+    "url": "https://raw.githubusercontent.com/Ventusltd/data-federation-map-for-globalgrid2050-all-repos/71025d235b72c3382b08753cff373a7007263dc1/data/federation_map/datasets/cc001-roads/generation=a9e6816c7a20/manifest.json",
+    "bytes": 65138,
+    "sha256": "f8f374d3c04bfa97b3b3f1c63522b36ea4579b08080da4ea920709d79c18b48e"
+  },
+  "query": {
+    "crs": "EPSG:27700",
+    "origin": [
+      -0.6854601,
+      53.347353
+    ],
+    "target": [
+      -0.6842741,
+      53.347362
+    ],
+    "mode": "walking",
+    "objective": "shortest",
+    "requestId": "cottam-repd-10914-nearby-public-map-test",
+    "revision": 1
+  },
+  "result": {
+    "eligible": true,
+    "requestId": "cottam-repd-10914-nearby-public-map-test",
+    "revision": 1,
+    "graphRevision": "f8f374d3c04bfa97b3b3f1c63522b36ea4579b08080da4ea920709d79c18b48e",
+    "generation": "a9e6816c7a20",
+    "crs": "EPSG:27700",
+    "mode": "walking",
+    "objective": "shortest",
+    "geometry": {
+      "type": "LineString",
+      "coordinates": [
+        [
+          -0.6854601,
+          53.347353
+        ],
+        [
+          -0.6853299,
+          53.3471871
+        ],
+        [
+          -0.6842741,
+          53.347362
+        ]
+      ]
+    },
+    "distanceMm": 93103,
+    "estimatedMs": null,
+    "maneuvers": [
+      {
+        "kind": "left",
+        "vertexIndex": 1,
+        "offsetMm": 20371,
+        "coordinate": [
+          -0.6853299,
+          53.3471871
+        ]
+      }
+    ],
+    "source": "OpenStreetMap contributors · ODbL 1.0",
+    "accessVerified": false,
+    "coverageVerified": false,
+    "objectiveVerified": false,
+    "liveTraffic": false
+  }
+}
