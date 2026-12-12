@@ -1,0 +1,8 @@
+{
+  "candidate": "satnav-testcode-speed-units-03u",
+  "predecessor": "3bd8c48e583d97cacc6df5f2fd8d0e51c4a69d2b7821d6f58e850fdabcd79135",
+  "composition": "6c76948061379b5f8a83a454aa64da6a2afbd405b1fd5ef38e2a845450c4b15b",
+  "speedometer": "c9fee78640bb1deb9d977ce368e5072925a0a57d5b1dfd23f87affb22453ca5b",
+  "camera": "a84cb18ecf61ef203ca9ba00215c78de7f0a736f435019b7878ffe2c823f9d5c",
+  "productionManifest": "da65e386e2f756aca4a486852114b6e591ac2b05671c400d68028fa652f17ec9"
+}
