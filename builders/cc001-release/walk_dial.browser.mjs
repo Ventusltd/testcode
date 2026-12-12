@@ -3,7 +3,8 @@ import {mkdir} from 'node:fs/promises';
 import {chromium,webkit} from 'playwright';
 
 const entry='http://127.0.0.1:8873/atlas/v/satnav-testcode-walk-dial-02/?routing-pilot=cc001';
-const origin=[-1.2634793,51.7497916],target=[-1.2636797,51.7492306];
+// Independently reproduced from federation a9e6816c7a20: 84,762 mm, genuine bend.
+const origin=[-1.2904682,51.7454735],bend=[-1.2900263,51.7450674],target=[-1.2903885,51.7449124];
 await mkdir('testcode-walk-dial-evidence',{recursive:true});
 const engines={chromium,webkit};
 const selected=process.env.PW_ENGINE?[engines[process.env.PW_ENGINE]]:[chromium,webkit];
@@ -52,10 +53,11 @@ for(const engine of selected){
   assert.equal(await page.locator('#speed-card').isVisible(),true);
   const proof=await page.evaluate(()=>{
    const route=document.querySelector('#satnav-compact').satnavSurvey.getMap().getSource('satnav-active-walking-route').serialize().data.features[0];
-   return {length:route.geometry.coordinates.length,first:route.geometry.coordinates[0],last:route.geometry.coordinates.at(-1),
+   return {coords:route.geometry.coordinates,length:route.geometry.coordinates.length,first:route.geometry.coordinates[0],last:route.geometry.coordinates.at(-1),
      speed:document.querySelector('#speed-value').textContent,watches:window.testWatchCount()};
   });
   assert.equal(proof.watches,1);assert.equal(proof.speed,'5.0');assert.ok(proof.length>2);
+  assert.deepEqual(proof.coords,[origin,bend,target]);
   assert.ok(Math.hypot(proof.first[0]-origin[0],proof.first[1]-origin[1])<.00015);
   assert.ok(Math.hypot(proof.last[0]-target[0],proof.last[1]-target[1])<.00015);
   await page.screenshot({path:'testcode-walk-dial-evidence/'+engine.name()+'.png',timeout:10000});
