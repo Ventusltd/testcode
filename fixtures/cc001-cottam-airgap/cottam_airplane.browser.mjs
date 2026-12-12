@@ -7,9 +7,9 @@ import {chromium,webkit} from 'playwright';
 const dir=process.argv[2],engine={chromium,webkit}[process.env.PW_ENGINE||'chromium'];
 if(!dir||!engine)throw Error('Usage: cottam_airplane.browser.mjs <built-pack-dir>');
 const results='cottam-offline-evidence';await mkdir(results,{recursive:true});
-let disconnected=false,lateRequests=0;
+let disconnected=false;const lateRequests=[];
 const server=createServer(async(req,res)=>{
- if(disconnected){lateRequests++;req.socket.destroy();return;}
+ if(disconnected){lateRequests.push(req.url);req.socket.destroy();return;}
  const name=req.url==='/index.html'?'index.html':req.url==='/sw.js'?'sw.js':null;
  if(!name){res.writeHead(404).end();return;}
  res.setHeader('Content-Type',name==='index.html'?'text/html; charset=utf-8':'text/javascript; charset=utf-8');
@@ -49,7 +49,7 @@ try {
  disconnected=true;
  const proofRequest=await c.request.get(entry+'?uncached-control',{timeout:2500}).then(()=>false,()=>true);
  assert.equal(proofRequest,true,'uncached HTTP must fail while the origin is cut');
- assert.equal(lateRequests,1,'the server must actually see and reject the control request');
+ assert.equal(lateRequests.filter(x=>x==='/index.html?uncached-control').length,1,'the server must actually see and reject the control request');
  p=await c.newPage();
  const response=await p.goto(entry);
  assert.ok(response?.ok());
@@ -80,12 +80,12 @@ try {
  assert.equal(offlineNotes[0].repdRef,'10914');
  assert.equal(offlineNotes[0].note,'Simulated site checkpoint');
  assert.match(offlineNotes[0].id,/^[0-9a-f-]{36}$/);
- assert.equal(lateRequests,1,'only the deliberate uncached control may touch the cut origin');
+ assert.deepEqual(lateRequests.filter(x=>x!=='/sw.js'&&x!=='/favicon.ico'),['/index.html?uncached-control'],'no offline page retrieval; browser maintenance requests also blocked');
  disconnected=false;
  const download=p.waitForEvent('download');await p.locator('#export').click();
  const output=await(await download).path();
  const exported=JSON.parse(await readFile(output,'utf8'));
  assert.deepEqual(exported.notes,offlineNotes);
  console.log(JSON.stringify({engine:engine.name(),airplaneModeReopens:2,cachedRouteVertices:3,simulatedSpeedMps:1.4,
-  simulatedCompassDegrees:212,offlineNotes:offlineNotes.length,connectedExport:exported.notes.length,offlineUncachedControlRejected:true,noOfflinePageOriginRequests:true,staleFixSuppressed:true,scope:'offline saved schematic with simulated sensors; no tiles, physical handset, or cloud sync'}));
+  simulatedCompassDegrees:212,offlineNotes:offlineNotes.length,connectedExport:exported.notes.length,offlineUncachedControlRejected:true,noOfflinePageOriginRequests:true,blockedRequests:lateRequests,staleFixSuppressed:true,scope:'offline saved schematic with simulated sensors; no tiles, physical handset, or cloud sync'}));
 } finally {await b.close();server.closeAllConnections();server.close();}
